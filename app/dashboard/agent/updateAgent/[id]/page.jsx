@@ -1,4 +1,5 @@
 "use client";
+import ProfilePhotoPicker from "@/app/ui-component/dashboard/profile-photo-picker";
 import StatusSwitch from "@/app/ui-component/dashboard/status-switch";
 import ConfirmationDialog from "@/app/ui-component/feedback/confirmation-dialog";
 import { RecordFacts, RecordHeading, RecordPhoto, RecordSection, RecordStatus } from "@/app/ui-component/dashboard/record-details";
@@ -10,7 +11,6 @@ import {
   Button,
   Breadcrumb,
   BreadcrumbItem,
-  FileInput,
 } from "flowbite-react";
 import { toast } from "react-toastify";
 import { HiOutlineXCircle, HiSave, HiPencilAlt, HiHome } from "react-icons/hi";
@@ -65,18 +65,8 @@ const UpdateAgent = ({ params }) => {
   }, [fetchData]);
 
   const handleInputChange = (e) => {
-    const { name, value, type, files } = e.target;
-    if (type === "file" && files[0]) {
-      setFormData((prevData) => ({
-        ...prevData,
-        [name]: files[0],
-      }));
-    } else {
-      setFormData((prevData) => ({
-        ...prevData,
-        [name]: value,
-      }));
-    }
+    const { name, value } = e.target;
+    setFormData((previous) => ({ ...previous, [name]: value }));
   };
 
   const handleToggleChange = () => {
@@ -146,7 +136,7 @@ const UpdateAgent = ({ params }) => {
     }
     const formDataToSend = new FormData();
     Object.entries(updatedFormData).forEach(([key, value]) => {
-      formDataToSend.append(key, value);
+      if (value != null) formDataToSend.append(key, value);
     });
     try {
       const response = await apiFetch(`${BASE_URL}/Agent/UpdateAgents`, {
@@ -234,11 +224,12 @@ const UpdateAgent = ({ params }) => {
               ))}
               <RecordSection title="Profile photo and availability">
                 <div className="record-field-grid">
+                  <ProfilePhotoPicker file={formData.imgfile}
+                    onChange={(imgfile) => setFormData((previous) => ({ ...previous, imgfile }))} />
                   <div className="record-field">
-                    <label htmlFor="agent-image">Replace profile photo</label>
-                    <FileInput id="agent-image" name="imgfile" accept="image/jpeg,image/png" onChange={handleInputChange} />
+                    <span className="record-field-label">Availability</span>
+                    <StatusSwitch label="Agent availability" checked={formData.status} onChange={handleToggleChange} />
                   </div>
-                  <StatusSwitch label="Agent availability" checked={formData.status} onChange={handleToggleChange} />
                 </div>
               </RecordSection>
             </div>

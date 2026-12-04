@@ -528,9 +528,9 @@ button:enabled, select:enabled { cursor: pointer; }
 .record-editor { padding: clamp(14px, 2.25vw, 24px); }
 .record-editor .record-field-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 15px; }
 .record-editor .record-editor-stack { display: grid; gap: 14px; }
-.record-field { display: grid; gap: 6px; min-width: 0; }
-.record-field > label { font-size: .83rem; font-weight: 670; color: var(--ink); }
-.record-field :is(input, textarea) { width: 100%; }
+.record-field { display: grid; align-content: start; gap: 6px; min-width: 0; }
+.record-field > label, .record-field-label { font-size: .83rem; font-weight: 670; color: var(--ink); }
+.record-field :is(input, textarea):not([type="file"]) { width: 100%; padding: 9px 12px; line-height: 1.5; }
 .record-field textarea { min-height: 90px; resize: vertical; }
 .record-action-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; margin-top: 18px; }
 .record-copy { color: #29473f; overflow-wrap: anywhere; line-height: 1.65; font-size: .91rem; }

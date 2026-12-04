@@ -42,7 +42,7 @@ export function RecordStatus({ active, onLabel = "Active", offLabel = "Inactive"
   return <span className={styles.status} data-active={Boolean(active)}>{active ? onLabel : offLabel}</span>;
 }
 
-export function RecordPhoto({ path, portrait = false }) {
+export function RecordPhoto({ path, portrait = false, wide = false, alt }) {
   const [failedPath, setFailedPath] = useState(null);
   let source;
   try {
@@ -54,10 +54,10 @@ export function RecordPhoto({ path, portrait = false }) {
 
   const Placeholder = portrait ? MdOutlinePerson : MdOutlineImage;
   return (
-    <div className={styles.photo} data-portrait={portrait}>
+    <div className={styles.photo} data-portrait={portrait} data-wide={wide}>
       {source && source !== failedPath
-        ? <Image src={source} alt={portrait ? "Agent profile" : "Property photo"} fill
-          sizes={portrait ? "72px" : "160px"} onError={() => setFailedPath(source)} />
+        ? <Image src={source} alt={alt ?? (portrait ? "Agent profile" : "Property photo")} fill
+          sizes={wide ? "(max-width: 760px) 100vw, 530px" : portrait ? "72px" : "160px"} onError={() => setFailedPath(source)} />
         : <Placeholder aria-hidden="true" />}
     </div>
   );
