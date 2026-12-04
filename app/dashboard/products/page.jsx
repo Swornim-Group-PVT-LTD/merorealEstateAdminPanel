@@ -137,6 +137,9 @@ export default function ProductPage() {
       document.getElementById("ProductFiles")?.focus();
       return;
     }
+    data.set("ProductName", name.trim());
+    if (cover) data.set("ThumbnailImg", cover);
+    gallery.forEach((file, index) => data.append(`ProductFiles[ImgFile][${index}]`, file));
 
     setError("");
     setPending(true);
