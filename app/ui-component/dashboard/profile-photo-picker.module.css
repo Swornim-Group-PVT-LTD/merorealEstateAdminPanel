@@ -1,0 +1,15 @@
+.picker { display: grid; gap: 8px; min-width: 0; }
+.target { position: relative; display: flex; align-items: center; gap: 12px; min-height: 72px; padding: 11px 13px; border: 1px dashed #76a798; border-radius: 11px; background: #f3faf6; color: #114f3d; cursor: pointer; }
+.target:hover { background: #eaf6ef; }
+.target:focus-within { outline: 2px solid #187a60; outline-offset: 2px; }
+.target input[type="file"] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.icon, .thumbnail { display: grid; place-items: center; flex: 0 0 42px; width: 42px; height: 42px; border-radius: 9px; }
+.icon { background: #ddefe6; font-size: 22px; }
+.thumbnail { object-fit: cover; }
+.text { display: grid; min-width: 0; gap: 3px; overflow-wrap: anywhere; }
+.text strong { font-size: .87rem; font-weight: 750; }
+.text small { color: #506d61; font-size: .76rem; }
+.remove { display: inline-flex; justify-self: start; align-items: center; gap: 5px; border-radius: 6px; color: #913645; font-size: .8rem; font-weight: 650; }
+.remove:hover { text-decoration: underline; }
+.remove:focus-visible { outline: 2px solid #187a60; outline-offset: 3px; }
+.error { margin: 0; color: #913645; font-size: .8rem; }

@@ -1,371 +1,178 @@
 "use client";
+
+import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { Button, Spinner } from "flowbite-react";
+import { HiOutlineArrowLeft, HiOutlinePencilAlt, HiOutlineTrash, HiSave } from "react-icons/hi";
+import { toast } from "react-toastify";
+import Link from "next/link";
+import {
+  RecordFacts, RecordHeading, RecordPhoto, RecordSection, RecordStatus,
+} from "@/app/ui-component/dashboard/record-details";
 import StatusSwitch from "@/app/ui-component/dashboard/status-switch";
 import apiFetch from "@/app/urlConfig/apiFetch";
-import { useEffect, useState, useCallback } from "react";
-import { useRouter } from "next/navigation";
-import {
-  Label,
-  Button,
-  TextInput,
-  Spinner,
-  Card,
-} from "flowbite-react";
-import { toast } from "react-toastify";
-import { HiOutlineXCircle, HiSave, HiHome, HiPencilAlt } from "react-icons/hi";
-import { MdCancel } from "react-icons/md";
-import Image from "next/image";
-import Link from "next/link";
-import BASE_URL from "../../../../urlConfig/urlConfig";
-import SERVER_URL from "../../../../urlConfig/serverUrl";
-import { Breadcrumb } from "flowbite-react";
+import BASE_URL from "@/app/urlConfig/urlConfig";
 import SlideConfirmation from "../../slide-confirmation";
+import styles from "./slide-details.module.css";
 
-const UpdateCarouselImage = ({ params }) => {
+const updateUrl = `${BASE_URL}/Caruosel/CaruoselInfoUpdate`;
+
+function SlideLink({ value }) {
+  if (!/^https?:\/\//i.test(value || "")) return value || "—";
+  return <a className={styles.link} href={value} target="_blank" rel="noopener noreferrer">{value}</a>;
+}
+
+export default function UpdateCarouselImage({ params: { id } }) {
   const router = useRouter();
-  const { id } = params;
-  const [carouselImageUpdate, setCarouselImageUpdate] = useState({});
-  const [formData, setFormData] = useState({
-    id: id,
-    imagePath: "",
-    imageName: "",
-    caruoselDescription: "",
-    caruoselTitle: "",
-    caruoselLink: "",
-    status: true,
-    deleted: false,
-    NewImgFile: [],
-  });
-  const [editMode, setEditMode] = useState(false);
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
-  const [isUpdateModalOpen, setIsUpdateModalOpen] = useState(false);
-
-  const fetchData = useCallback(async () => {
-    try {
-      const response = await apiFetch(
-        `${BASE_URL}/Caruosel/CaruoselInfoUpdate?id=${id}`
-      );
-      if (response.ok) {
-        const data = await response.json();
-        setCarouselImageUpdate({
-          ...data,
-          imagePath: data.imagePath.replace("~", ""),
-        });
-        setFormData({
-          id: data.id,
-          imagePath: data.imagePath.replace("~", ""),
-          imageName: data.imageName,
-          caruoselDescription: data.caruoselDescription,
-          caruoselTitle: data.caruoselTitle,
-          caruoselLink: data.caruoselLink,
-          status: data.status,
-          deleted: data.deleted,
-        });
-      } else {
-        console.error("Failed to fetch data");
-      }
-    } catch (error) {
-      console.error("Error:", error);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [id]);
+  const [slide, setSlide] = useState(null);
+  const [draft, setDraft] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [action, setAction] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const inFlight = useRef(false);
 
   useEffect(() => {
-    fetchData();
-  }, [fetchData]);
+    const controller = new AbortController();
+    setLoading(true);
+    setSlide(null);
+    setDraft(null);
 
-  const handleInputChange = (e) => {
-    const { name, value, files } = e.target;
-    if (name === "NewThumbnailImg") {
-      setFormData({
-        ...formData,
-        NewImgFile: files[0],
-      });
-    } else {
-      setFormData({
-        ...formData,
-        [name]: value,
-      });
+    async function load() {
+      try {
+        const response = await apiFetch(`${updateUrl}?id=${encodeURIComponent(id)}`, { signal: controller.signal });
+        if (!response.ok) throw new Error("Could not load slide");
+        const result = await response.json();
+        if (!controller.signal.aborted && String(result.id) === String(id)) setSlide(result);
+      } catch {
+        if (!controller.signal.aborted) setSlide(null);
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
     }
-  };
 
-  const handleToggleChange = () => {
-    setFormData((prevState) => ({
-      ...prevState,
-      status: !prevState.status,
-    }));
-    setCarouselImageUpdate((prevState) => ({
-      ...prevState,
-      status: !prevState.status,
-    }));
-  };
+    load();
+    return () => controller.abort();
+  }, [id]);
 
-  const handleDelete = async () => {
-    const updatedFormData = { ...formData, deleted: true };
-    setFormData(updatedFormData);
+  function requestAction(nextAction) {
+    setError("");
+    setAction(nextAction);
+  }
+
+  async function confirm() {
+    if (inFlight.current) return;
+    inFlight.current = true;
+    setSaving(true);
+    setError("");
+    const deleting = action === "delete";
+    const updated = deleting ? { ...slide, deleted: true } : draft;
+
     try {
-      const response = await apiFetch(`${BASE_URL}/Caruosel/CaruoselInfoUpdate`, {
+      const response = await apiFetch(updateUrl, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(updatedFormData),
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(updated),
       });
+      if (!response.ok || (await response.json()).status === false) {
+        throw new Error("Slide update failed");
+      }
 
-      if (response.ok) {
-        toast.success("Successfully Deleted", {
-
-          autoClose: 3000,
-        });
+      setAction(null);
+      if (deleting) {
+        toast.success("Slide deleted.");
         router.push("/dashboard/carouselimage");
       } else {
-        const errorMessage = await response.text();
-        toast.warning("Validation Error");
-        console.error(`Failed to delete data: ${errorMessage}`);
+        setSlide(updated);
+        setDraft(null);
+        toast.success("Slide updated.");
       }
-    } catch (error) {
-      toast.error("Server Error");
-      console.error("Error:", error);
+    } catch {
+      setError(deleting ? "Could not delete this slide. Try again." : "Could not save this slide. Try again.");
+    } finally {
+      inFlight.current = false;
+      setSaving(false);
     }
-  };
+  }
 
-  const handleSubmit = async () => {
-    try {
-      const response = await apiFetch(`${BASE_URL}/Caruosel/CaruoselInfoUpdate`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(formData),
-      });
-
-      if (response.ok) {
-        toast.success("Successfully Updated", {
-
-          autoClose: 3000,
-        });
-        setEditMode(false);
-      } else {
-        const errorMessage = await response.text();
-        toast.warning("Validation Error");
-        console.error(`Failed to update data: ${errorMessage}`);
-      }
-    } catch (error) {
-      toast.error("Server Error");
-      console.error("Error:", error);
-    }
-  };
-
-  const toggleEdit = () => {
-    setEditMode(!editMode);
-  };
+  function updateField(event) {
+    const { name, value } = event.target;
+    setDraft((previous) => ({ ...previous, [name]: value }));
+  }
 
   return (
-    <div>
-      <Breadcrumb
-        aria-label="Solid background breadcrumb example"
-        className="bg-slate-50 px-5 py-3  rounded-md mt-4"
-      >
-        <Breadcrumb.Item icon={HiHome}>
-          <Link href="/dashboard">Dashboard</Link>
-        </Breadcrumb.Item>
-        <Breadcrumb.Item>
-          <Link href="/dashboard/carouselimage">Carousal Image</Link>
-        </Breadcrumb.Item>
-        <Breadcrumb.Item>Update Carousal Image</Breadcrumb.Item>
-      </Breadcrumb>
-      <div className="content-surface overflow-hidden mt-4">
-        {isLoading ? (
-          <div className="flex justify-center items-center h-36">
-            <Spinner />
-          </div>
+    <>
+      <Link className={styles.back} href="/dashboard/carouselimage">
+        <HiOutlineArrowLeft aria-hidden="true" /> Carousel images
+      </Link>
+      <div className="content-surface overflow-hidden">
+        {loading ? (
+          <div className={styles.loading}><Spinner aria-label="Loading slide" /></div>
+        ) : !slide ? (
+          <p className={styles.loading} role="alert">Could not load this carousel slide.</p>
         ) : (
-          <div>
-            <div className="flex justify-between mr-4 ml-4 mb-4 mt-4">
-              <h2 className="text-xl font-bold">Update Carousel Image</h2>
-              {editMode ? (
-                <Button onClick={toggleEdit} color="failure">
-                  <MdCancel />
-                  &nbsp; Cancel
-                </Button>
+          <>
+            <RecordHeading title={slide.caruoselTitle || "Untitled slide"} subtitle={slide.imageName}>
+              {draft ? (
+                <Button color="light" onClick={() => setDraft(null)}>Cancel</Button>
               ) : (
-                <Button onClick={toggleEdit}>
-                  <HiPencilAlt />
-                  &nbsp; Edit
-                </Button>
+                <Button onClick={() => setDraft(slide)}><HiOutlinePencilAlt aria-hidden="true" />&nbsp; Edit slide</Button>
               )}
-            </div>
-            {editMode ? (
-              <form className="admin-editor">
-                <div className="flex flex-col gap-y-8">
-                  <div>
-                    <Label htmlFor="file-upload-helper-text" className="mt-2">
-                      Carousel Image Preview
-                    </Label>
-                    <div className="mt-2">
-                      <div className="mr-5  ml-4 mt-5">
-                        {carouselImageUpdate.imagePath && (
-                          <Image
-                            src={`${SERVER_URL}${carouselImageUpdate.imagePath}`}
-                            alt={carouselImageUpdate.imagePath}
-                            width={300}
-                            height={300}
-                          />
-                        )}
+            </RecordHeading>
+
+            <div className={`record-sections ${styles.layout}`}>
+              <RecordSection title="Slide preview">
+                <RecordPhoto wide path={slide.imagePath} alt={slide.caruoselTitle || "Carousel slide"} />
+              </RecordSection>
+
+              {draft ? (
+                <form className={styles.editor} onSubmit={(event) => { event.preventDefault(); requestAction("save"); }}>
+                  <RecordSection title="Slide details">
+                    <div className={styles.fields}>
+                      <div className="record-field">
+                        <label htmlFor="slide-title">Title</label>
+                        <input id="slide-title" name="caruoselTitle" value={draft.caruoselTitle ?? ""} onChange={updateField} />
+                      </div>
+                      <div className="record-field">
+                        <label htmlFor="slide-description">Description</label>
+                        <textarea id="slide-description" name="caruoselDescription" value={draft.caruoselDescription ?? ""} onChange={updateField} />
+                      </div>
+                      <div className="record-field">
+                        <label htmlFor="slide-link">Destination link</label>
+                        <input id="slide-link" type="text" inputMode="url" name="caruoselLink" value={draft.caruoselLink ?? ""} onChange={updateField} />
+                      </div>
+                      <div className="record-field">
+                        <span className="record-field-label">Visibility</span>
+                        <StatusSwitch checked={draft.status} label="Slide visibility"
+                          onChange={(status) => setDraft((previous) => ({ ...previous, status }))} />
                       </div>
                     </div>
+                    <div className="record-action-row">
+                      <Button type="submit"><HiSave aria-hidden="true" />&nbsp; Save changes</Button>
+                      <Button type="button" color="failure" onClick={() => requestAction("delete")}>
+                        <HiOutlineTrash aria-hidden="true" />&nbsp; Delete slide
+                      </Button>
+                    </div>
+                  </RecordSection>
+                </form>
+              ) : (
+                <RecordSection title="Slide details">
+                  <div className={styles.details}>
+                    <RecordFacts items={[
+                      ["Title", slide.caruoselTitle],
+                      ["Description", slide.caruoselDescription],
+                      ["Destination link", <SlideLink key="link" value={slide.caruoselLink} />],
+                      ["Visibility", <RecordStatus key="visibility" active={slide.status} />],
+                    ]} />
                   </div>
-                  {["caruoselTitle", "caruoselDescription", "caruoselLink"].map(
-                    (field) => (
-                      <div className=" mb-2" key={field}>
-                        <Label className="mr-2">
-                          {field
-                            .replace("caruosel", "Caruosel ")
-                            .replace(/([a-z])([A-Z])/g, "$1 $2")}
-                        </Label>
-
-                        <TextInput
-                          type="text"
-                          name={field}
-                          id={field}
-                          autoComplete={field}
-                          value={formData[field] || ""}
-                          onChange={handleInputChange}
-                        />
-                      </div>
-                    )
-                  )}
-                  <div className="mb-2">
-                    <Label>Active/Inactive Image</Label>
-                    <StatusSwitch
-                      checked={formData.status}
-                            label="Slide visibility"
-                      onChange={handleToggleChange}
-                    />
-                  </div>
-                </div>
-                <div className="flex justify-between mt-8">
-                  <Button
-                    type="button"
-                    onClick={() => setIsUpdateModalOpen(true)}
-                    className="rounded-md bg-cyan-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 mr-2"
-                  >
-                    <HiSave />
-                    &nbsp; Update
-                  </Button>
-                  <Button
-                    type="button"
-                    onClick={() => setIsModalOpen(true)}
-                    className="rounded-md bg-red-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-red-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600"
-                  >
-                    <HiOutlineXCircle />
-                    &nbsp; Delete
-                  </Button>
-                </div>
-              </form>
-            ) : (
-              <>
-                <Card className="max-auto container">
-                  <h1 className="text-2xl text-cyan-600">
-                    <b>Carousel image</b>
-                  </h1>
-
-                  <div className="mr-5  ml-4 mt-5">
-                    {carouselImageUpdate.imagePath && (
-                      <Image
-                        src={`${SERVER_URL}${carouselImageUpdate.imagePath}`}
-                        alt={carouselImageUpdate.imagePath}
-                        width={300}
-                        height={300}
-                      />
-                    )}
-                  </div>
-                  <div className="px-4 sm:px-0">
-                    <h3 className="text-base font-semibold leading-7 text-cyan-600">
-                      Image Information
-                    </h3>
-                    <p className="mt-1 max-w-2xl text-sm leading-6 text-cyan-600">
-                      Carousel Image Details and Information.
-                    </p>
-                  </div>
-
-                  <div className="mt-6 border-t border-gray-100">
-                    <dl className="divide-y divide-gray-100">
-                      <div className="px-4 py-6 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-0">
-                        <dt className="text-sm font-medium leading-6 text-gray-900">
-                          Carousel Title
-                        </dt>
-                        <dd className="mt-1 text-sm leading-6 text-gray-700 sm:col-span-2 sm:mt-0">
-                          {formData.caruoselTitle}
-                        </dd>
-                      </div>
-
-                      <div className="px-4 py-6 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-0">
-                        <dt className="text-sm font-medium leading-6 text-gray-900">
-                          Carousel Description
-                        </dt>
-                        <dd className="mt-1 text-sm leading-6 text-gray-700 sm:col-span-2 sm:mt-0">
-                          {formData.caruoselDescription}
-                        </dd>
-                      </div>
-
-                      <div className="px-4 py-6 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-0">
-                        <dt className="text-sm font-medium leading-6 text-gray-900">
-                          Carousel Link
-                        </dt>
-                        <dd className="mt-1 text-sm leading-6 text-cyan-700 sm:col-span-2 sm:mt-0">
-                          <a
-                            href={formData.caruoselLink}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                          >
-                            {formData.caruoselLink}
-                          </a>
-                        </dd>
-                      </div>
-
-                      <div className="px-4 py-6 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-0">
-                        <dt className="text-sm font-medium leading-6 text-gray-900">
-                          Active/Inactive Image
-                        </dt>
-                        <dd className="mt-1 text-sm leading-6 text-gray-700 sm:col-span-2 sm:mt-0">
-                          <StatusSwitch
-                            checked={formData.status}
-                            label="Slide visibility"
-                            onChange={handleToggleChange}
-                            disabled
-                          />
-                        </dd>
-                      </div>
-                    </dl>
-                  </div>
-                </Card>
-              </>
-            )}
-          </div>
+                </RecordSection>
+              )}
+            </div>
+          </>
         )}
       </div>
-
-      <SlideConfirmation
-        action={isModalOpen ? "delete" : isUpdateModalOpen ? "save" : null}
-        slideTitle={formData.caruoselTitle || formData.imageName || "Untitled slide"}
-        onCancel={() => {
-          setIsModalOpen(false);
-          setIsUpdateModalOpen(false);
-        }}
-        onConfirm={() => {
-          if (isModalOpen) {
-            setIsModalOpen(false);
-            handleDelete();
-          } else {
-            setIsUpdateModalOpen(false);
-            handleSubmit();
-          }
-        }}
-      />
-    </div>
+      <SlideConfirmation action={action} slideTitle={slide?.caruoselTitle || slide?.imageName || "Untitled slide"}
+        busy={saving} error={error} onCancel={() => setAction(null)} onConfirm={confirm} />
+    </>
   );
-};
-
-export default UpdateCarouselImage;
+}
