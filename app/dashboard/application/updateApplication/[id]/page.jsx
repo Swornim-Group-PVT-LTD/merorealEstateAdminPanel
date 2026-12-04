@@ -1,4 +1,5 @@
 "use client";
+import { RecordStatus } from "@/app/ui-component/dashboard/record-details";
 import StatusSwitch from "@/app/ui-component/dashboard/status-switch";
 import ConfirmationDialog from "@/app/ui-component/feedback/confirmation-dialog";
 import apiFetch from "@/app/urlConfig/apiFetch";
@@ -74,7 +75,7 @@ const UpdateApplication = ({ params }) => {
             emailAddress: record.emailAddress || "",
             contactNumber: record.contactNumber || "",
             description: record.description || "",
-            status: record.status || "",
+            status: record.status === true,
             deleted: record.deleted || false,
             images: updatedImages,
           });
@@ -140,7 +141,9 @@ const UpdateApplication = ({ params }) => {
       );
 
       if (response.ok) {
-        toast.success("Successfully Updated");
+        toast.success("Application updated.");
+        setApplicationData((current) => ({ ...current, ...formData }));
+        setIsEditable(false);
       } else {
         toast.warning("Validation Error");
       }
@@ -276,6 +279,7 @@ const UpdateApplication = ({ params }) => {
                           <StatusSwitch
                             checked={formData.status}
                             label="Application status"
+                            followUp onLabel="Pending" offLabel="Called"
                             onChange={handleToggleChange}
                           />
                         </div>
@@ -360,7 +364,7 @@ const UpdateApplication = ({ params }) => {
                         Status
                       </dt>
                       <dd className="mt-1 text-sm text-gray-900">
-                        {applicationData.status ? "Active" : "Inactive"}
+                        <RecordStatus active={applicationData.status} followUp onLabel="Pending" offLabel="Called" />
                       </dd>
                     </div>
 

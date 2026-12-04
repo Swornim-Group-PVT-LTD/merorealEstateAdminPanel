@@ -1,4 +1,5 @@
 "use client";
+import { RecordStatus } from "@/app/ui-component/dashboard/record-details";
 import StatusSwitch from "@/app/ui-component/dashboard/status-switch";
 import ConfirmationDialog from "@/app/ui-component/feedback/confirmation-dialog";
 import apiFetch from "@/app/urlConfig/apiFetch";
@@ -321,15 +322,10 @@ const UpdateSubCategory = ({ params }) => {
 
                 <div className="px-4 py-6 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-0">
                   <dt className="text-sm font-medium leading-6 text-gray-900">
-                    Active/Inactive Sub-Category
+                    Status
                   </dt>
                   <dd className="mt-1 text-sm leading-6 text-gray-700 sm:col-span-2 sm:mt-0">
-                    <StatusSwitch
-                      checked={formData.status}
-                    label="Subcategory availability"
-                      onChange={handleToggleChange}
-                      disabled
-                    />
+                    <RecordStatus active={formData.status} />
                   </dd>
                 </div>
               </dl>

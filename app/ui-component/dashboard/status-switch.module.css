@@ -45,3 +45,8 @@
 @media (prefers-reduced-motion: reduce) {
   .track, .thumb { transition: none; }
 }
+
+.control[data-follow-up][aria-checked="true"] { color: #78490f; }
+.control[data-follow-up][aria-checked="true"] .track { background: #8d5a17; border-color: #8d5a17; }
+.control[data-follow-up][aria-checked="true"] .thumb { color: #78490f; }
+.control[data-follow-up][aria-checked="false"] { color: #075b46; }

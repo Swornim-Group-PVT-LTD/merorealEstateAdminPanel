@@ -5,13 +5,13 @@ import styles from "./status-switch.module.css";
 
 export default function StatusSwitch({
   checked, disabled = false, label = "Active status", onChange,
-  onLabel = "Active", offLabel = "Inactive",
+  onLabel = "Active", offLabel = "Inactive", followUp = false,
 }) {
-  const active = Boolean(checked);
+  const active = checked === true;
 
   return (
     <button type="button" role="switch" aria-checked={active} aria-label={label}
-      disabled={disabled} className={styles.control} onClick={() => onChange?.(!active)}>
+      disabled={disabled} data-follow-up={followUp || undefined} className={styles.control} onClick={() => onChange?.(!active)}>
       <span className={styles.track} aria-hidden="true">
         <span className={styles.thumb}>{active ? <MdCheck /> : <MdRemove />}</span>
       </span>

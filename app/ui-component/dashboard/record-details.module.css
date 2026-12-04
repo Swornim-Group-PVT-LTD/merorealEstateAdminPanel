@@ -18,3 +18,6 @@
 .status { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 20px; background: #edf0ef; color: #435c53; font-size: .75rem; font-weight: 720; }
 .status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 .status[data-active="true"] { background: #dff3e7; color: #125c46; }
+
+.status[data-follow-up][data-active="true"] { background: #fff0d6; color: #78490f; }
+.status[data-follow-up][data-active="false"] { background: #dff3e7; color: #125c46; }
