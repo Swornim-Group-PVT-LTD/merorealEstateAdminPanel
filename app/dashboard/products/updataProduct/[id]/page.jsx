@@ -1,4 +1,5 @@
 "use client";
+import apiFetch from "@/app/urlConfig/apiFetch";
 
 import React, { useEffect, useState, useRef, forwardRef } from "react";
 import { useRouter } from "next/navigation";
@@ -77,7 +78,7 @@ const UpdateProduct = ({ params }) => {
 
   const fetchData = async () => {
     try {
-      const response = await fetch(
+      const response = await apiFetch(
         `${BASE_URL}/Product/UpdateProduct?id=${id}`
       );
       if (response.ok) {
@@ -137,7 +138,7 @@ const UpdateProduct = ({ params }) => {
   useEffect(() => {
     const getPropertystatusList = async () => {
       try {
-        const response = await fetch(`${BASE_URL}/Product/PropertyStatusList`);
+        const response = await apiFetch(`${BASE_URL}/Product/PropertyStatusList`);
         if (response.ok) {
           const data = await response.json();
           setPropertyStatusList(data);
@@ -150,7 +151,7 @@ const UpdateProduct = ({ params }) => {
 
     const getCategory = async () => {
       try {
-        const response = await fetch(`${BASE_URL}/MenuCategory/CategoryList`);
+        const response = await apiFetch(`${BASE_URL}/MenuCategory/CategoryList`);
         if (response.ok) {
           const data = await response.json();
           setCategoryList(data);
@@ -163,7 +164,7 @@ const UpdateProduct = ({ params }) => {
 
     const getSubCategory = async () => {
       try {
-        const response = await fetch(
+        const response = await apiFetch(
           `${BASE_URL}/MenuSubCategory/SubCategoryList`
         );
         if (response.ok) {
@@ -212,7 +213,7 @@ const UpdateProduct = ({ params }) => {
 
   const handleDelete = async () => {
     try {
-      const response = await fetch(
+      const response = await apiFetch(
         `${BASE_URL}/Product/DeleteProduct?id=${formData.ID}`,
         {
           method: "POST",
@@ -281,7 +282,7 @@ const UpdateProduct = ({ params }) => {
     });
 
     try {
-      const response = await fetch(`${BASE_URL}/Product/UpdateProductDes`, {
+      const response = await apiFetch(`${BASE_URL}/Product/UpdateProductDes`, {
         method: "POST",
         body: formDataToSend,
       });
@@ -364,7 +365,7 @@ const UpdateProduct = ({ params }) => {
             </div>
             {isEditable ? (
               <form
-                className="mr-4 ml-4 pt-4 pb-4"
+                className="admin-editor"
                 onSubmit={(e) => {
                   e.preventDefault();
                   setIsUpdateModalOpen(true);
@@ -372,7 +373,7 @@ const UpdateProduct = ({ params }) => {
               >
                 <div className="space-y-12">
                   <div className="border-b border-gray-900/10 pb-12">
-                    <div className="mt-10 grid grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-6">
+                    <div className="admin-editor-grid grid grid-cols-1 gap-4 sm:grid-cols-6">
                       <div className="sm:col-span-2">
                         {formData.ThumbnailImgPath && (
                           <div className="mt-4">

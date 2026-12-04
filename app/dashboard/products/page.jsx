@@ -1,551 +1,282 @@
-// components/ProductPage.js
 "use client";
-import React, { useState, useEffect, useRef, forwardRef } from "react";
-import {
-  FileInput,
-  Label,
-  Button,
-  TextInput,
-  Select,
-  Textarea,
-  Breadcrumb,
-} from "flowbite-react";
-import dynamic from "next/dynamic";
-import BASE_URL from "../../urlConfig/urlConfig";
-import { ToastContainer, toast } from "react-toastify";
-import "react-toastify/dist/ReactToastify.css";
+
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { HiHome } from "react-icons/hi";
 import { useRouter } from "next/navigation";
+import {
+  MdArrowBack, MdCheck, MdClose, MdOutlineAddPhotoAlternate, MdOutlineHomeWork,
+  MdOutlineImage, MdOutlinePlace, MdOutlineSquareFoot, MdOutlineSubject,
+} from "react-icons/md";
+import apiFetch from "../../urlConfig/apiFetch";
+import BASE_URL from "../../urlConfig/urlConfig";
+import styles from "./property-form.module.css";
 
-const ProductPage = () => {
-  const router = useRouter();
-  const JoditEditor = dynamic(
-    () =>
-      import("jodit-react").then((mod) => {
-        const ForwardedJoditEditor = forwardRef((props, ref) => (
-          <mod.default {...props} ref={ref} />
-        ));
-        ForwardedJoditEditor.displayName = "JoditEditor";
-        return ForwardedJoditEditor;
-      }),
-    { ssr: false },
-  );
-
-  const [formData, setFormData] = useState({
-    ThumbnailImg: null,
-    ProductCode: "",
-    ProductName: "",
-    CategoryId: "",
-    SubCategoryId: "",
-    Price: "",
-    Address: "",
-    MapLink: "",
-    VideoLink: "",
-    Description: "",
-    Details: "",
-    RoomCount: "",
-    BathRoomCount: "",
-    ParkingCount: "",
-    PropertyStatus: "",
-    Area: "",
-    ProductFiles: {
-      ImgFile: [],
-    },
-    Status: true,
-    Deleted: false,
-  });
-
-  const [categoryList, setCategoryList] = useState([]);
-  const [subCategoryList, setSubCategoryList] = useState([]);
-  const [imageInputs, setImageInputs] = useState([0]);
-  const descriptionEditorRef = useRef(null);
-  const detailsEditorRef = useRef(null);
-
-  useEffect(() => {
-    fetchProductData();
-    fetchCategoryData();
-    fetchSubCategoryData();
-  }, []);
-
-  const fetchProductData = async () => {
-    console.log("start");
-    try {
-      const response = await fetch(`${BASE_URL}/Product/ProductList`);
-      if (response.ok) {
-        const data = await response.json();
-        console.log(data);
-
-        // finding the maximum product code and incrementing it
-        const maxProductCode = data.reduce((max, product) => {
-          const code = parseInt(product.productCode, 10);
-          return code > max ? code : max;
-        }, 0);
-
-        const nextProductCode = (maxProductCode + 1)
-          .toString()
-          .padStart(3, "0");
-
-        setFormData((prevData) => ({
-          ...prevData,
-          ProductCode: nextProductCode,
-        }));
-      } else {
-        const errMsg = await response.text();
-        console.log(`Error: ${errMsg}`);
-      }
-    } catch (error) {
-      console.log("encountered an error", error);
-    }
-  };
-
-  const fetchCategoryData = async () => {
-    try {
-      const response = await fetch(`${BASE_URL}/MenuCategory/CategoryList`);
-      if (response.ok) {
-        const data = await response.json();
-        setCategoryList(data);
-      } else {
-        console.error("Failed to fetch category data");
-      }
-    } catch (error) {
-      console.error("Error fetching category data:", error);
-    }
-  };
-
-  const fetchSubCategoryData = async () => {
-    try {
-      const response = await fetch(
-        `${BASE_URL}/MenuSubCategory/SubCategoryList`,
-      );
-      if (response.ok) {
-        const data = await response.json();
-        setSubCategoryList(data);
-      } else {
-        console.error("Failed to fetch sub-category data");
-      }
-    } catch (error) {
-      console.error("Error fetching sub-category data:", error);
-    }
-  };
-
-  // check if product code already exists
-  const checkProductCodeExists = async (inputscode) => {
-    try {
-      const response = await fetch(`${BASE_URL}/Product/ProductList`);
-      const data = await response.json();
-      return data.some((item) => item.productCode === inputscode);
-    } catch (error) {
-      console.log("Error occured", error);
-      return false;
-    }
-  };
-
-  const handleInputChange = (event) => {
-    const { name, value, type, files } = event.target;
-    if (type === "file") {
-      if (name === "ThumbnailImg") {
-        setFormData((prevState) => ({
-          ...prevState,
-          ThumbnailImg: files[0],
-        }));
-      } else if (name === "ProductFiles") {
-        setFormData((prevState) => ({
-          ...prevState,
-          ProductFiles: {
-            ImgFile: [...prevState.ProductFiles.ImgFile, ...Array.from(files)],
-          },
-        }));
-      }
-    } else {
-      setFormData((prevState) => ({
-        ...prevState,
-        [name]: value,
-      }));
-    }
-  };
-
-  const handleSubmit = async (event) => {
-    // debugger;
-    event.preventDefault();
-
-    const productCodeExists = await checkProductCodeExists(
-      formData.ProductCode,
-    );
-    // check if product code already exists
-    if (productCodeExists) {
-      toast.error("This product code already exists", {
-        position: "top-right",
-      });
-      return;
-    }
-
-    // Check if the product code is exactly 3 digits
-    const productCodeRegex = /^\d{3}$/;
-    if (!productCodeRegex.test(formData.ProductCode)) {
-      toast.error("Please enter a 3 digit product code", {
-        position: "top-right",
-      });
-      return; // Stop the form submission if the category code is invalid
-    }
-
-    if (formData.ProductFiles.ImgFile.length === 0) {
-      alert("Please upload at least one product image.");
-      return;
-    }
-
-    try {
-      const formDataToSubmit = new FormData();
-      Object.entries(formData).forEach(([key, value]) => {
-        if (key === "ProductFiles") {
-          formData.ProductFiles.ImgFile.forEach((file, index) => {
-            formDataToSubmit.append(`ProductFiles.ImgFile`, file);
-          });
-        } else {
-          formDataToSubmit.append(key, value);
-        }
-      });
-
-      formDataToSubmit.append("ThumbnailImg", formData.ThumbnailImg);
-
-      const response = await fetch(`${BASE_URL}/Product/CreateProduct`, {
-        method: "POST",
-        body: formDataToSubmit,
-      });
-
-      if (response.ok) {
-        toast.success("Successfully Uploaded", {
-          position: "top-left",
-          autoClose: 3000,
-        });
-      } else {
-        const errorMessage = await response.text();
-        console.log(`Failed to submit form data: ${errorMessage}`);
-        toast.warning("Validation Error", {
-          position: "top-left",
-        });
-      }
-
-      fetchProductData();
-    } catch (error) {
-      console.error("Error occurred during fetch: ", error);
-      toast.error("Server Error", {
-        position: "top-left",
-      });
-    }
-  };
-
-  const addImageInput = () => {
-    setImageInputs((prevState) => [...prevState, prevState.length]);
-  };
-
-  return (
-    <div>
-      <Breadcrumb
-        aria-label="Solid background breadcrumb example"
-        className="bg-slate-50 px-5 py-3  rounded-md mt-4"
-      >
-        <Breadcrumb.Item icon={HiHome}>
-          <Link href="/dashboard">Dashboard</Link>
-        </Breadcrumb.Item>
-        <Breadcrumb.Item>Add Product</Breadcrumb.Item>
-      </Breadcrumb>
-
-      <div className="container mx-auto pt-4 pb-10">
-        <div className="content-surface overflow-hidden">
-          <form className="mr-4 ml-4 pt-4 pb-4" onSubmit={handleSubmit}>
-            <div className="space-y-12">
-              <div className="border-b border-gray-900/10 pb-12">
-                <h1 className="text-base font-semibold leading-7 text-cyan-600">
-                  Add Product Information
-                </h1>
-                <div className="mt-2">
-                  <Label htmlFor="file-upload-helper-text" className="mt-2">
-                    Upload Thumbnail Image
-                  </Label>
-                </div>
-                <div className="mt-2">
-                  <FileInput
-                    name="ThumbnailImg"
-                    id="ThumbnailImg"
-                    autoComplete="ThumbnailImg"
-                    accept="image/*"
-                    onChange={handleInputChange}
-                  />
-                </div>
-                <div className="mt-10 grid grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-6">
-                  <div className="sm:col-span-2">
-                    <Label htmlFor="ProductCode" value="Product Code" />
-                    <div className="mt-2">
-                      <TextInput
-                        // type="text"
-                        name="ProductCode"
-                        id="ProductCode"
-                        // autoComplete="ProductCode"
-                        value={formData.ProductCode}
-                        onChange={handleInputChange}
-                        required
-                        readOnly
-                      />
-                    </div>
-                  </div>
-                  <div className="sm:col-span-2">
-                    <Label htmlFor="ProductName" value="Product Name" />
-                    <div className="mt-2">
-                      <TextInput
-                        type="text"
-                        name="ProductName"
-                        id="ProductName"
-                        autoComplete="ProductName"
-                        value={formData.ProductName}
-                        onChange={handleInputChange}
-                        required
-                      />
-                    </div>
-                  </div>
-                  <div className="sm:col-span-2">
-                    <Label htmlFor="CategoryId" value="Category" />
-                    <div className="max-w-md mt-3">
-                      <Select
-                        id="CategoryId"
-                        required
-                        name="CategoryId"
-                        value={formData.CategoryId}
-                        onChange={handleInputChange}
-                      >
-                        <option value="">Select Category</option>
-                        {categoryList.map((category) => (
-                          <option key={category.id} value={category.id}>
-                            {category.categoryTitle}
-                          </option>
-                        ))}
-                      </Select>
-                    </div>
-                  </div>
-                  <div className="sm:col-span-2">
-                    <Label htmlFor="SubCategoryId" value="Sub Category" />
-                    <div className="max-w-md mt-3">
-                      <Select
-                        id="SubCategoryId"
-                        required
-                        name="SubCategoryId"
-                        value={formData.SubCategoryId}
-                        onChange={handleInputChange}
-                      >
-                        <option value="">Select Sub Category</option>
-                        {subCategoryList.map((subCategory) => (
-                          <option key={subCategory.id} value={subCategory.id}>
-                            {subCategory.categoryTitle}
-                          </option>
-                        ))}
-                      </Select>
-                    </div>
-                  </div>
-                  <div className="sm:col-span-2">
-                    <Label htmlFor="Price" value="Price" />
-                    <div className="mt-2">
-                      <TextInput
-                        type="text"
-                        name="Price"
-                        id="Price"
-                        autoComplete="Price"
-                        value={formData.Price}
-                        onChange={handleInputChange}
-                      />
-                    </div>
-                  </div>
-                  <div className="sm:col-span-2">
-                    <Label htmlFor="Address" value="Address" />
-                    <div className="mt-2">
-                      <TextInput
-                        type="text"
-                        name="Address"
-                        id="Address"
-                        autoComplete="Address"
-                        value={formData.Address}
-                        onChange={handleInputChange}
-                      />
-                    </div>
-                  </div>
-                  <div className="sm:col-span-full">
-                    <Label htmlFor="ProductFiles" value="Add Product Images" />
-                    <div className="mt-2">
-                      {imageInputs.map((input, index) => (
-                        <div key={index} className="mt-2">
-                          <FileInput
-                            name="ProductFiles"
-                            id={`ProductFiles-${index}`}
-                            autoComplete="ProductFiles"
-                            accept="image/*"
-                            multiple
-                            onChange={handleInputChange}
-                          />
-                        </div>
-                      ))}
-                      <Button
-                        onClick={addImageInput}
-                        type="button"
-                        className="mt-2"
-                      >
-                        Add Image
-                      </Button>
-                    </div>
-                  </div>
-                  <div className="col-span-full">
-                    <Label
-                      htmlFor="Description"
-                      value="Description Information"
-                    />
-                    <div className="mt-2">
-                      <Textarea
-                        name="Description"
-                        value={formData.Description}
-                        onChange={handleInputChange}
-                      />
-                    </div>
-                    {/* <div className="mt-2">
-                    <JoditEditor
-                      ref={descriptionEditorRef}
-                      value={formData.Description}
-                      config={{
-                        readonly: false,
-                        placeholder: "Start typing...",
-                      }}
-                      tabIndex={1}
-                      onBlur={(newContent) =>
-                        setFormData((prevFormData) => ({
-                          ...prevFormData,
-                          Description: newContent,
-                        }))
-                      }
-                    />
-                  </div> */}
-                  </div>
-                  <div className="sm:col-span-full">
-                    <Label htmlFor="Details" value="Description" />
-
-                    <div className="mt-2">
-                      <Textarea
-                        name="Details"
-                        value={formData.Details}
-                        onChange={handleInputChange}
-                      />
-                    </div>
-                  </div>
-                  <div className="sm:col-span-2">
-                    <Label htmlFor="RoomCount" value="Room" />
-                    <div className="mt-2">
-                      <TextInput
-                        type="text"
-                        name="RoomCount"
-                        id="RoomCount"
-                        autoComplete="RoomCount"
-                        value={formData.RoomCount}
-                        onChange={handleInputChange}
-                      />
-                    </div>
-                  </div>
-                  <div className="sm:col-span-2">
-                    <Label htmlFor="BathRoomCount" value="Bath Room" />
-                    <div className="mt-2">
-                      <TextInput
-                        type="text"
-                        name="BathRoomCount"
-                        id="BathRoomCount"
-                        autoComplete="BathRoomCount"
-                        value={formData.BathRoomCount}
-                        onChange={handleInputChange}
-                      />
-                    </div>
-                  </div>
-                  <div className="sm:col-span-2">
-                    <Label htmlFor="ParkingCount" value="Parking Count" />
-                    <div className="mt-2">
-                      <TextInput
-                        type="text"
-                        name="ParkingCount"
-                        id="ParkingCount"
-                        autoComplete="ParkingCount"
-                        value={formData.ParkingCount}
-                        onChange={handleInputChange}
-                      />
-                    </div>
-                  </div>
-                  <div className="sm:col-span-2">
-                    <Label htmlFor="Area" value="Area" />
-                    <div className="mt-2">
-                      <TextInput
-                        type="text"
-                        name="Area"
-                        id="Area"
-                        autoComplete="Area"
-                        value={formData.Area}
-                        onChange={handleInputChange}
-                      />
-                    </div>
-                  </div>
-                  <div className="sm:col-span-2">
-                    <Label htmlFor="VideoLink" value="Video Link" />
-                    <div className="mt-2">
-                      <TextInput
-                        type="text"
-                        name="VideoLink"
-                        id="VideoLink"
-                        autoComplete="VideoLink"
-                        value={formData.VideoLink}
-                        onChange={handleInputChange}
-                      />
-                    </div>
-                  </div>
-                  <div className="sm:col-span-2">
-                    <Label htmlFor="MapLink" value="Map Link" />
-                    <div className="mt-2">
-                      <TextInput
-                        type="text"
-                        name="MapLink"
-                        id="MapLink"
-                        autoComplete="MapLink"
-                        value={formData.MapLink}
-                        onChange={handleInputChange}
-                      />
-                    </div>
-                  </div>
-                  <div className="sm:col-span-2">
-                    <Label htmlFor="PropertyStatus" value="Property Status" />
-                    <div className="mt-2">
-                      <Select
-                        id="PropertyStatus"
-                        required
-                        name="PropertyStatus"
-                        value={formData.PropertyStatus}
-                        onChange={handleInputChange}
-                      >
-                        <option value="">Select Property Status</option>
-                        <option value="0">Sale</option>
-                        <option value="1">Sold</option>Appraisal
-                        <option value="2">On Lease</option>
-                        <option value="3">Leased</option>
-                        <option value="4">On Rent</option>
-                        <option value="5">Buy</option>
-                        <option value="6">Under Management</option>
-                      </Select>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <div className="mt-6 flex items-center justify-end gap-x-6">
-              <Button color="failure" type="reset">
-                Cancel
-              </Button>
-              <Button type="submit">Save</Button>
-            </div>
-          </form>
-        </div>
-        <ToastContainer />
-      </div>
-    </div>
-  );
+const initialFields = {
+  ProductCode: "",
+  ProductName: "",
+  CategoryId: "",
+  SubCategoryId: "",
+  Price: "",
+  Address: "",
+  MapLink: "",
+  VideoLink: "",
+  Description: "",
+  Details: "",
+  RoomCount: "",
+  BathRoomCount: "",
+  ParkingCount: "",
+  PropertyStatus: "",
+  Area: "",
+  Status: true,
+  Deleted: false,
 };
 
-export default ProductPage;
+const propertyStatuses = ["Sale", "Sold", "On Lease", "Leased", "On Rent", "Buy", "Under Management"];
+
+async function getList(path, signal) {
+  const response = await apiFetch(`${BASE_URL}/${path}`, { signal });
+  if (!response.ok) throw new Error("Unable to load listing information.");
+  const records = await response.json();
+  if (!Array.isArray(records)) throw new Error("Unexpected listing information.");
+  return records;
+}
+
+function FormSection({ id, title, icon: Icon, children }) {
+  return (
+    <section className={styles.section} aria-labelledby={id}>
+      <div className={styles.sectionHeading}>
+        <span className={styles.sectionIcon}><Icon aria-hidden="true" /></span>
+        <h2 id={id}>{title}</h2>
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function PhotoPreview({ file, onRemove }) {
+  const [source, setSource] = useState("");
+
+  useEffect(() => {
+    const url = URL.createObjectURL(file);
+    setSource(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
+
+  return (
+    <figure className={styles.photo}>
+      {/* Local file previews use object URLs. */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {source && <img src={source} alt="" />}
+      <figcaption title={file.name}>{file.name}</figcaption>
+      <button type="button" aria-label={`Remove ${file.name}`} onClick={onRemove}>
+        <MdClose aria-hidden="true" />
+      </button>
+    </figure>
+  );
+}
+
+export default function ProductPage() {
+  const router = useRouter();
+  const [fields, setFields] = useState(initialFields);
+  const [categories, setCategories] = useState([]);
+  const [subcategories, setSubcategories] = useState([]);
+  const [cover, setCover] = useState(null);
+  const [photos, setPhotos] = useState([]);
+  const nextPhotoId = useRef(0);
+  const [loading, setLoading] = useState(true);
+  const [lookupFailed, setLookupFailed] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    Promise.all([
+      getList("Product/ProductList", controller.signal),
+      getList("MenuCategory/CategoryList", controller.signal),
+      getList("MenuSubCategory/SubCategoryList", controller.signal),
+    ]).then(([products, categoryList, subcategoryList]) => {
+      const maxCode = products.reduce((max, product) => Math.max(max, parseInt(product.productCode, 10) || 0), 0);
+      setFields((previous) => ({ ...previous, ProductCode: String(maxCode + 1).padStart(3, "0") }));
+      setCategories(categoryList);
+      setSubcategories(subcategoryList);
+    }).catch(() => {
+      if (!controller.signal.aborted) setLookupFailed(true);
+    }).finally(() => {
+      if (!controller.signal.aborted) setLoading(false);
+    });
+
+    return () => controller.abort();
+  }, []);
+
+  function bind(name) {
+    return {
+      id: name,
+      name,
+      value: fields[name],
+      onChange: (event) => {
+        const { value } = event.target;
+        setFields((previous) => ({ ...previous, [name]: value }));
+      },
+    };
+  }
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+    if (pending || loading || lookupFailed) return;
+    if (!/^\d{3}$/.test(fields.ProductCode)) {
+      setError("A three-digit property code could not be assigned.");
+      return;
+    }
+    if (!photos.length) {
+      setError("Add at least one gallery photo before saving.");
+      document.getElementById("ProductFiles")?.focus();
+      return;
+    }
+
+    setError("");
+    setPending(true);
+    try {
+      const existing = await getList("Product/ProductList");
+      if (existing.some((record) => String(record.productCode).padStart(3, "0") === fields.ProductCode)) {
+        const maxCode = existing.reduce((max, record) => Math.max(max, parseInt(record.productCode, 10) || 0), 0);
+        setFields((previous) => ({ ...previous, ProductCode: String(maxCode + 1).padStart(3, "0") }));
+        setError("That listing code was just taken. A new code has been assigned. Save again to continue.");
+        return;
+      }
+
+      const data = new FormData();
+      for (const [key, value] of Object.entries(fields)) data.append(key, value);
+      if (cover) data.append("ThumbnailImg", cover);
+      photos.forEach(({ file }) => data.append("ProductFiles.ImgFile", file));
+
+      const response = await apiFetch(`${BASE_URL}/Product/CreateProduct`, { method: "POST", body: data });
+      if (!response.ok) {
+        setError("The property could not be saved. Check your entries and try again.");
+        return;
+      }
+      router.push("/dashboard/products/productList");
+    } catch {
+      setError("Unable to reach the server. Try saving again.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <div className={styles.page}>
+      <header className={styles.hero}>
+        <div>
+          <h1>Add property</h1>
+          <p>Enter the listing details and add photos before saving.</p>
+        </div>
+        <Link href="/dashboard/products/productList"><MdArrowBack aria-hidden="true" /> Property listings</Link>
+      </header>
+
+      <form onSubmit={handleSubmit} className={styles.form} aria-label="New property">
+        {lookupFailed && <p className={styles.error} role="alert">Listing codes and categories could not be loaded. Refresh the page to retry.</p>}
+        <div className={styles.columns}>
+          <div className={styles.stack}>
+            <FormSection id="listing-essentials" title="Listing essentials" icon={MdOutlineHomeWork}>
+              <div className={styles.fields}>
+                <label className={styles.wide}>Property name <span aria-hidden="true">*</span><input {...bind("ProductName")} placeholder="e.g. Modern family home" required /></label>
+                <label>Listing code<input {...bind("ProductCode")} placeholder={loading ? "Loading…" : "Unavailable"} readOnly /></label>
+                <label>Price<input {...bind("Price")} inputMode="decimal" placeholder="Enter price" /></label>
+                <label>Category <span aria-hidden="true">*</span>
+                  <select {...bind("CategoryId")} required>
+                    <option value="">Select category</option>
+                    {categories.map((item) => <option key={item.id} value={item.id}>{item.categoryTitle}</option>)}
+                  </select>
+                </label>
+                <label>Subcategory <span aria-hidden="true">*</span>
+                  <select {...bind("SubCategoryId")} required>
+                    <option value="">Select subcategory</option>
+                    {subcategories.map((item) => <option key={item.id} value={item.id}>{item.categoryTitle}</option>)}
+                  </select>
+                </label>
+                <label className={styles.wide}>Property status <span aria-hidden="true">*</span>
+                  <select {...bind("PropertyStatus")} required>
+                    <option value="">Select status</option>
+                    {propertyStatuses.map((status, index) => <option key={status} value={index}>{status}</option>)}
+                  </select>
+                </label>
+              </div>
+            </FormSection>
+
+            <FormSection id="property-features" title="Property features" icon={MdOutlineSquareFoot}>
+              <div className={styles.fields}>
+                <label>Rooms<input {...bind("RoomCount")} inputMode="numeric" placeholder="e.g. 4" /></label>
+                <label>Bathrooms<input {...bind("BathRoomCount")} inputMode="numeric" placeholder="e.g. 2" /></label>
+                <label>Parking spaces<input {...bind("ParkingCount")} inputMode="numeric" placeholder="e.g. 1" /></label>
+                <label>Area<input {...bind("Area")} placeholder="Enter area" /></label>
+              </div>
+            </FormSection>
+
+            <FormSection id="property-description" title="Description" icon={MdOutlineSubject}>
+              <div className={styles.fields}>
+                <label className={styles.wide}>Short summary<textarea {...bind("Description")} rows={3} placeholder="Summarize the property and its main selling points." /></label>
+                <label className={styles.wide}>Full details<textarea {...bind("Details")} rows={5} placeholder="Describe the layout, amenities, and neighborhood." /></label>
+              </div>
+            </FormSection>
+          </div>
+
+          <div className={styles.stack}>
+            <FormSection id="property-photos" title="Property photos" icon={MdOutlineImage}>
+              <div className={styles.photoGroup}>
+                <h3>Cover photo</h3>
+                <p>Shown as the listing thumbnail.</p>
+                {cover && <div className={styles.cover}><PhotoPreview file={cover} onRemove={() => setCover(null)} /></div>}
+                <label className={styles.upload}>
+                  <input id="ThumbnailImg" type="file" accept="image/*" onChange={(event) => {
+                    const [file] = event.target.files;
+                    if (file) setCover(file);
+                    event.target.value = "";
+                  }} />
+                  <MdOutlineAddPhotoAlternate aria-hidden="true" />
+                  <span>{cover ? "Replace cover photo" : "Choose cover photo"}</span>
+                </label>
+              </div>
+
+              <div className={styles.photoGroup}>
+                <h3>Gallery photos <span aria-hidden="true">*</span></h3>
+                <p>Add at least one photo. You can select multiple files.</p>
+                <label className={styles.upload}>
+                  <input id="ProductFiles" type="file" accept="image/*" multiple onChange={(event) => {
+                    const selection = Array.from(event.target.files, (file) => ({ file, id: nextPhotoId.current++ }));
+                    setPhotos((previous) => [...previous, ...selection]);
+                    event.target.value = "";
+                  }} />
+                  <MdOutlineAddPhotoAlternate aria-hidden="true" />
+                  <span>Add gallery photos</span>
+                </label>
+                {photos.length > 0 && <div className={styles.gallery}>
+                  {photos.map(({ file, id }) => <PhotoPreview key={id} file={file} onRemove={() => setPhotos((previous) => previous.filter((photo) => photo.id !== id))} />)}
+                </div>}
+              </div>
+            </FormSection>
+
+            <FormSection id="location-and-links" title="Location and links" icon={MdOutlinePlace}>
+              <div className={styles.fields}>
+                <label className={styles.wide}>Address<input {...bind("Address")} placeholder="Street, neighborhood, city" /></label>
+                <label className={styles.wide}>Map link<input {...bind("MapLink")} inputMode="url" placeholder="https://…" /></label>
+                <label className={styles.wide}>Video link<input {...bind("VideoLink")} inputMode="url" placeholder="https://…" /></label>
+              </div>
+            </FormSection>
+          </div>
+        </div>
+
+        <footer className={styles.actions}>
+          <div className={styles.feedback}>
+            {error ? <p className={styles.error} role="alert">{error}</p> : <p>Fields marked with * are required.</p>}
+          </div>
+          <div className={styles.buttons}>
+            <Link href="/dashboard/products/productList">Cancel</Link>
+            <button type="submit" className="primary-action" disabled={loading || pending || lookupFailed}>
+              <MdCheck aria-hidden="true" /> {pending ? "Saving…" : "Save property"}
+            </button>
+          </div>
+        </footer>
+      </form>
+    </div>
+  );
+}

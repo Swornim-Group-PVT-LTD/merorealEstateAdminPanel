@@ -1,376 +1,237 @@
 "use client";
-import { useEffect, useState, useCallback } from "react";
+
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  Label,
-  Button,
-  TextInput,
-  ToggleSwitch,
-  Modal,
-  FileInput,
-  Breadcrumb,
-  Card,
-} from "flowbite-react";
-import { HiHome, HiPencilAlt } from "react-icons/hi";
-import { MdCancel } from "react-icons/md";
-import { ToastContainer, toast } from "react-toastify";
-import "react-toastify/dist/ReactToastify.css";
+import { Button, Modal } from "flowbite-react";
+import { MdArrowBack, MdCheck, MdOutlineDelete, MdOutlineEdit, MdOutlineImage, MdOutlinePhotoCamera } from "react-icons/md";
+import apiFetch from "@/app/urlConfig/apiFetch";
 import BASE_URL from "../../../../urlConfig/urlConfig";
 import SERVER_URL from "../../../../urlConfig/serverUrl";
-import Image from "next/image";
-import Link from "next/link";
+import { CatalogStatus } from "../../catalog-table";
+import styles from "./category-details.module.css";
 
-const UpdateCategory = ({ params }) => {
+const categoryList = "/dashboard/category";
+const endpoint = `${BASE_URL}/MenuCategory/UpdateMenuCategory`;
+
+function getImageUrl(path) {
+  if (!path) return null;
+  try {
+    const url = new URL(path.replace(/^~/, ""), `${SERVER_URL}/`);
+    return url.origin === new URL(SERVER_URL).origin ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+function CategoryImage({ source, name, emptyMessage }) {
+  const [failed, setFailed] = useState(false);
+
+  return (
+    <div className={styles.image}>
+      {source && !failed ? (
+        // Serve stored images directly from the configured API asset origin.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={source} alt={name ? `${name} category` : "Category image"} onError={() => setFailed(true)} />
+      ) : (
+        <div className={styles.imageEmpty}>
+          <MdOutlineImage aria-hidden="true" />
+          <span>{failed || source ? "Image unavailable" : emptyMessage}</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function UpdateCategory({ params: { id } }) {
   const router = useRouter();
-  const { id } = params;
-  const [updateCategory, setUpdateCategory] = useState({});
-  const [formData, setFormData] = useState({
-    id,
-    categoryCode: "",
-    categoryName: "",
-    status: true,
-    deleted: false,
-    imagePath: "",
-    ThumbnailImgFile: null,
-  });
-  const [editMode, setEditMode] = useState(false);
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [isUpdateModalOpen, setIsUpdateModalOpen] = useState(false);
+  const [category, setCategory] = useState(null);
+  const [draft, setDraft] = useState(null);
+  const [preview, setPreview] = useState("");
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [confirmation, setConfirmation] = useState(null);
+  const [pending, setPending] = useState(false);
+  const [mutationError, setMutationError] = useState("");
+  const [feedback, setFeedback] = useState("");
 
-  const fetchData = useCallback(async () => {
+  const loadCategory = useCallback(async (signal) => {
+    setLoadFailed(false);
     try {
-      const response = await fetch(
-        `${BASE_URL}/MenuCategory/UpdateMenuCategory?id=${id}`
-      );
-      if (response.ok) {
-        const data = await response.json();
-        setUpdateCategory(data);
-        setFormData({
-          id: data.id,
-          categoryCode: data.categoryCode,
-          categoryName: data.categoryTitle,
-          status: data.status,
-          deleted: data.deleted,
-          imagePath: data.thumbnailImagePath.replace("~", ""),
-          ThumbnailImgFile: null,
-        });
-      } else {
-        console.error("Failed to fetch data");
-      }
-    } catch (error) {
-      console.error("Error fetching data:", error);
+      const response = await apiFetch(`${endpoint}?id=${encodeURIComponent(id)}`, { signal });
+      if (!response.ok) throw new Error("Unable to load category");
+      const item = await response.json();
+      if (!item || String(item.id) !== String(id)) throw new Error("Unexpected category");
+      if (!signal?.aborted) setCategory(item);
+    } catch {
+      if (!signal?.aborted) setLoadFailed(true);
     }
   }, [id]);
 
   useEffect(() => {
-    if (id) fetchData();
-  }, [id, fetchData]);
+    const controller = new AbortController();
+    loadCategory(controller.signal);
+    return () => controller.abort();
+  }, [loadCategory]);
 
-  const handleInputChange = (event) => {
-    const { name, value, type, files } = event.target;
-    if (type === "file") {
-      setFormData((prevData) => ({
-        ...prevData,
-        [name]: files[0],
-      }));
-    } else {
-      setFormData((prevData) => ({
-        ...prevData,
-        [name]: value,
-      }));
-    }
-  };
+  const file = draft?.ThumbnailImgFile;
+  useEffect(() => {
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
 
-  const handleToggleChange = () => {
-    setFormData((prevData) => ({
-      ...prevData,
-      status: !prevData.status,
-    }));
-  };
-
-  const handleFormSubmit = async (
-    url,
-    successMessage,
-    updatedFormData = formData
-  ) => {
-    const formDataToSend = new FormData();
-    Object.entries(updatedFormData).forEach(([key, value]) => {
-      formDataToSend.append(key, value);
+  function startEdit() {
+    setFeedback("");
+    setDraft({
+      categoryCode: category.categoryCode ?? "",
+      categoryName: category.categoryTitle ?? "",
+      status: category.status === true,
+      ThumbnailImgFile: null,
     });
+  }
+
+  function updateDraft(name, value) {
+    setDraft((previous) => ({ ...previous, [name]: value }));
+  }
+
+  function requestConfirmation(action) {
+    setMutationError("");
+    setConfirmation(action);
+  }
+
+  async function confirm() {
+    if (pending || !confirmation) return;
+    const deleting = confirmation === "delete";
+    setPending(true);
+    setMutationError("");
 
     try {
-      const response = await fetch(url, {
-        method: "POST",
-        body: formDataToSend,
-      });
+      const fields = {
+        id: category.id,
+        categoryCode: deleting ? category.categoryCode : draft.categoryCode,
+        categoryName: deleting ? category.categoryTitle : draft.categoryName,
+        status: deleting ? category.status : draft.status,
+        deleted: deleting ? true : category.deleted,
+      };
+      const data = new FormData();
+      for (const [key, value] of Object.entries(fields)) data.append(key, value);
+      if (category.thumbnailImagePath) data.append("imagePath", category.thumbnailImagePath.replace(/^~/, ""));
+      if (!deleting && file) data.append("ThumbnailImgFile", file);
 
-      if (response.ok) {
-        const message = await response.text();
-        toast.success(successMessage, {
-          position: "top-left",
-          autoClose: 3000,
-        });
-        fetchData();
-        return message;
+      const response = await apiFetch(endpoint, { method: "POST", body: data });
+      if (!response.ok) throw new Error("Category change failed");
+
+      setConfirmation(null);
+      setDraft(null);
+      if (deleting) {
+        router.push(categoryList);
       } else {
-        const errorMessage = await response.text();
-        console.error(`Error: ${errorMessage}`);
-        toast.warning("Validation Error", { position: "top-left" });
-        throw new Error(errorMessage);
+        setCategory((previous) => ({
+          ...previous,
+          categoryCode: fields.categoryCode,
+          categoryTitle: fields.categoryName,
+          status: fields.status,
+        }));
+        setFeedback("Category updated.");
+        await loadCategory();
       }
-    } catch (error) {
-      console.error("Server Error:", error);
-      toast.error("Server Error", { position: "top-left" });
+    } catch {
+      setMutationError(deleting ? "The category could not be deleted. Try again." : "The changes could not be saved. Try again.");
+    } finally {
+      setPending(false);
     }
-  };
+  }
 
-  const handleDelete = async () => {
-    const updatedFormData = { ...formData, deleted: true };
-    await handleFormSubmit(
-      `${BASE_URL}/MenuCategory/UpdateMenuCategory`,
-      "Successfully Deleted",
-      updatedFormData
-    );
-    router.push("/dashboard/category");
-  };
-
-  const handleSubmit = (event) => {
-    // event.preventDefault();
-    handleFormSubmit(
-      `${BASE_URL}/MenuCategory/UpdateMenuCategory`,
-      "Successfully Updated"
-    );
-    setEditMode(false);
-  };
-
-  const toggleEdit = () => {
-    setEditMode(!editMode);
-  };
+  const source = file && preview ? preview : getImageUrl(category?.thumbnailImagePath);
+  const deleting = confirmation === "delete";
 
   return (
-    <div>
-      <Breadcrumb
-        aria-label="Solid background breadcrumb example"
-        className="bg-slate-50 px-5 py-3 rounded-md mt-4"
-      >
-        <Breadcrumb.Item icon={HiHome}>
-          <Link href="/dashboard">Dashboard</Link>
-        </Breadcrumb.Item>
-        <Breadcrumb.Item>
-          <Link href="/dashboard/category">Add Product Category</Link>
-        </Breadcrumb.Item>
-        <Breadcrumb.Item>Update Product Category</Breadcrumb.Item>
-      </Breadcrumb>
-      <div className="content-surface overflow-hidden mt-4">
-        <div className="flex justify-between mr-4 ml-4 mb-4 mt-4">
-          <h2 className="text-xl font-bold">Update Category</h2>
-          {editMode ? (
-            <Button onClick={toggleEdit} color="failure">
-              <MdCancel />
-              &nbsp; Cancel
-            </Button>
-          ) : (
-            <Button onClick={toggleEdit}>
-              <HiPencilAlt />
-              &nbsp; Edit
-            </Button>
-          )}
+    <div className={styles.page}>
+      <header className={styles.header}>
+        <div>
+          <Link href={categoryList} className={styles.back}><MdArrowBack aria-hidden="true" /> Categories</Link>
+          <h1>{draft ? "Edit category" : category?.categoryTitle || "Category details"}</h1>
         </div>
+        {category && !draft && <button type="button" className="primary-action" onClick={startEdit}>
+          <MdOutlineEdit aria-hidden="true" /> Edit category
+        </button>}
+      </header>
 
-        {editMode ? (
-          <form className="mr-4 ml-4 pb-4" onSubmit={handleSubmit}>
-            <div>
-              <Label>Category Image Preview</Label>
+      {feedback && <p role="status" className={styles.success}>{feedback}</p>}
+      {loadFailed && <div className={styles.notice}>
+        <p role="alert">The latest category details could not be loaded.</p>
+        <button type="button" className={styles.secondary} onClick={() => loadCategory()}>Retry</button>
+      </div>}
 
-              <div className="mr-5 ml-4 mt-5">
-                {formData.imagePath && (
-                  <Image
-                    src={`${SERVER_URL}${formData.imagePath}`}
-                    alt={formData.imagePath}
-                    width={300}
-                    height={300}
-                  />
-                )}
-              </div>
-            </div>
+      {category ? (
+        <form onSubmit={(event) => { event.preventDefault(); requestConfirmation("save"); }}>
+          <div className={styles.columns}>
+            <section className={styles.panel} aria-labelledby="category-image-heading">
+              <h2 id="category-image-heading">Category image</h2>
+              <CategoryImage key={source} source={source} name={category.categoryTitle}
+                emptyMessage={category.thumbnailImagePath ? "Image unavailable" : "No image added"} />
+              {draft && <label className={styles.upload}>
+                <MdOutlinePhotoCamera aria-hidden="true" />
+                <span>{file ? file.name : source ? "Replace image" : "Choose image"}</span>
+                <input type="file" accept="image/*" aria-label="Category image" onChange={(event) => {
+                  setPreview("");
+                  updateDraft("ThumbnailImgFile", event.target.files[0] ?? null);
+                }} />
+              </label>}
+            </section>
 
-            <h1 className="mr-4 pt-4 pb-4">
-              Category: {updateCategory.categoryTitle}
-            </h1>
-            <div className="flex flex-col gap-y-8">
-              {["categoryCode", "categoryName"].map((field) => (
-                <div className="mb-2" key={field}>
-                  <Label className="mr-2">
-                    {field.replace("category", "Category ")}
-                  </Label>
-                  <TextInput
-                    type="text"
-                    name={field}
-                    id={field}
-                    autoComplete={field}
-                    value={formData[field]}
-                    onChange={handleInputChange}
-                  />
+            <section className={styles.panel} aria-labelledby="category-details-heading">
+              <h2 id="category-details-heading">Category details</h2>
+              {draft ? (
+                <div className={styles.fields}>
+                  <label>Category name<input value={draft.categoryName}
+                    onChange={(event) => updateDraft("categoryName", event.target.value)} required /></label>
+                  <label>Category code<input value={draft.categoryCode}
+                    onChange={(event) => updateDraft("categoryCode", event.target.value)} required /></label>
+                  <div className={styles.statusRow}>
+                    <span>Status</span>
+                    <CatalogStatus active={draft.status} title={draft.categoryName || "category"}
+                      onChange={() => updateDraft("status", !draft.status)} />
+                  </div>
                 </div>
-              ))}
-
-              <div>
-                <Label className="mr-2">Active/Inactive Category:</Label>
-                <ToggleSwitch
-                  checked={formData.status}
-                  onChange={handleToggleChange}
-                />
-              </div>
-            </div>
-            <div className="mt-8">
-              <Label>Update Category Image</Label>
-              <FileInput
-                name="ThumbnailImgFile"
-                id="ThumbnailImgFile"
-                autoComplete="ThumbnailImgFile"
-                accept="image/*"
-                onChange={handleInputChange}
-              />
-            </div>
-            <div className="flex justify-between mt-8">
-              <Button
-                type="button"
-                onClick={() => setIsUpdateModalOpen(true)}
-                className="rounded-md bg-cyan-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 mr-2"
-              >
-                Update
-              </Button>
-              <Button
-                type="button"
-                onClick={() => setIsModalOpen(true)}
-                className="rounded-md bg-red-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-red-500"
-              >
-                Delete
-              </Button>
-            </div>
-          </form>
-        ) : (
-          <Card className="max-auto container">
-            <h1 className="text-2xl text-cyan-600">
-              <b>Category image</b>
-            </h1>
-
-            <div className="mr-5 ml-4 mt-5">
-              {formData.imagePath && (
-                <Image
-                  src={`${SERVER_URL}${formData.imagePath}`}
-                  alt={formData.imagePath}
-                  width={300}
-                  height={300}
-                />
+              ) : (
+                <dl className={styles.details}>
+                  <div><dt>Name</dt><dd>{category.categoryTitle || "—"}</dd></div>
+                  <div><dt>Code</dt><dd><span className={styles.code}>{category.categoryCode || "—"}</span></dd></div>
+                  <div><dt>Status</dt><dd><span className={styles.badge} data-active={category.status === true}>
+                    {category.status === true ? "Active" : "Inactive"}
+                  </span></dd></div>
+                </dl>
               )}
+            </section>
+          </div>
+
+          {draft && <footer className={styles.footer}>
+            <button type="button" className={styles.danger} onClick={() => requestConfirmation("delete")}>
+              <MdOutlineDelete aria-hidden="true" /> Delete category
+            </button>
+            <div>
+              <button type="button" className={styles.secondary} onClick={() => setDraft(null)}>Cancel</button>
+              <button className="primary-action" type="submit"><MdCheck aria-hidden="true" /> Save changes</button>
             </div>
-            <div className="px-4 sm:px-0">
-              <h3 className="text-base font-semibold leading-7 text-cyan-600">
-                Image Information
-              </h3>
-              <p className="mt-1 max-w-2xl text-sm leading-6 text-cyan-600">
-                Category Details and Information.
-              </p>
-            </div>
+          </footer>}
+        </form>
+      ) : !loadFailed && <p role="status" className={styles.panel}>Loading category…</p>}
 
-            <div className="mt-6 border-t border-gray-100">
-              <dl className="divide-y divide-gray-100">
-                <div className="px-4 py-6 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-0">
-                  <dt className="text-sm font-medium leading-6 text-gray-900">
-                    Category
-                  </dt>
-                  <dd className="mt-1 text-sm leading-6 text-gray-700 sm:col-span-2 sm:mt-0">
-                    {formData.categoryName}
-                  </dd>
-                </div>
-
-                <div className="px-4 py-6 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-0">
-                  <dt className="text-sm font-medium leading-6 text-gray-900">
-                    Category Code
-                  </dt>
-                  <dd className="mt-1 text-sm leading-6 text-gray-700 sm:col-span-2 sm:mt-0">
-                    {formData.categoryCode}
-                  </dd>
-                </div>
-
-                <div className="px-4 py-6 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-0">
-                  <dt className="text-sm font-medium leading-6 text-gray-900">
-                    Category Name
-                  </dt>
-                  <dd className="mt-1 text-sm leading-6 text-gray-700 sm:col-span-2 sm:mt-0">
-                    {formData.categoryName}
-                  </dd>
-                </div>
-
-                <div className="px-4 py-6 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-0">
-                  <dt className="text-sm font-medium leading-6 text-gray-900">
-                    Active/Inactive Image
-                  </dt>
-                  <dd className="mt-1 text-sm leading-6 text-gray-700 sm:col-span-2 sm:mt-0">
-                    <ToggleSwitch
-                      checked={formData.status}
-                      onChange={handleToggleChange}
-                      disabled
-                    />
-                  </dd>
-                </div>
-              </dl>
-            </div>
-          </Card>
-        )}
-      </div>
-      <Modal
-        show={isUpdateModalOpen}
-        onClose={() => setIsUpdateModalOpen(false)}
-      >
-        <Modal.Header>Update Confirmation</Modal.Header>
+      <Modal show={Boolean(confirmation)} onClose={() => { if (!pending) setConfirmation(null); }}>
+        <Modal.Header>{deleting ? "Delete category?" : "Save changes?"}</Modal.Header>
         <Modal.Body>
-          <p>Are you sure you want to update?</p>
+          <p>{deleting ? `“${category?.categoryTitle}” will be removed from the category list.` : "Apply these changes to the category?"}</p>
+          {mutationError && <p className={styles.error} role="alert">{mutationError}</p>}
         </Modal.Body>
         <Modal.Footer>
-          <Button
-            onClick={() => {
-              setIsUpdateModalOpen(false);
-              handleSubmit();
-            }}
-          >
-            Yes
+          <Button color={deleting ? "failure" : "info"} disabled={pending} onClick={confirm}>
+            {pending ? "Working…" : deleting ? "Delete category" : "Save changes"}
           </Button>
-          <Button
-            className="bg-red-700 text-gray-100"
-            onClick={() => setIsUpdateModalOpen(false)}
-          >
-           Cancel
-          </Button>
+          <Button color="gray" disabled={pending} onClick={() => setConfirmation(null)}>Cancel</Button>
         </Modal.Footer>
       </Modal>
-      <Modal show={isModalOpen} onClose={() => setIsModalOpen(false)}>
-        <Modal.Header>Delete Confirmation</Modal.Header>
-        <Modal.Body>
-          <p>Are you sure you want to delete this Category?</p>
-        </Modal.Body>
-        <Modal.Footer>
-          <Button
-            onClick={() => setIsModalOpen(false)}
-            className="bg-gray-300 text-gray-800"
-          >
-            Cancel
-          </Button>
-          <Button
-            onClick={() => {
-              setIsModalOpen(false);
-              handleDelete();
-            }}
-            className="bg-red-600 text-white"
-          >
-            Confirm
-          </Button>
-        </Modal.Footer>
-      </Modal>
-      <ToastContainer />
     </div>
   );
-};
-
-export default UpdateCategory;
+}

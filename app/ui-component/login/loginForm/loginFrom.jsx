@@ -6,7 +6,6 @@ import "react-toastify/dist/ReactToastify.css";
 import { useRouter } from "next/navigation";
 import BASE_URL from "../../../urlConfig/urlConfig";
 import { setCookie } from "nookies"; // Import setCookie from nookies
-import Link from "next/link";
 
 const LoginForm = () => {
   const [formData, setFormData] = useState({
@@ -109,8 +108,10 @@ const LoginForm = () => {
           path: "/",
         });
         setCookie(null, "token", token, {
-          maxAge: 30 * 24 * 60 * 60,
+          expires: new Date(expiration),
           path: "/",
+          sameSite: "lax",
+          secure: window.location.protocol === "https:",
         });
 
         toast.success("Successfully Logged In!");
@@ -151,7 +152,6 @@ const LoginForm = () => {
           </div>
           <button className="primary-action" type="submit" disabled={pending}>{pending ? "Signing in…" : "Sign in"}</button>
         </form>
-        <p className="auth-footer">Need an account? <Link href="/register">Register</Link></p>
       </section>
       <ToastContainer />
     </main>

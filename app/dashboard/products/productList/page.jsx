@@ -1,15 +1,13 @@
 "use client";
+import apiFetch from "@/app/urlConfig/apiFetch";
 import React, { useState, useEffect, useContext } from "react";
 import {
-  Button,
-  Pagination,
-  Table,
   Badge,
   Spinner,
   Breadcrumb,
-  Tooltip,
 } from "flowbite-react";
-import { HiOutlineEye, HiOutlinePlus, HiHome } from "react-icons/hi";
+import Table, { Pagination } from "@/app/ui-component/dashboard/table/table";
+import { HiOutlinePencilAlt, HiOutlinePlus, HiHome } from "react-icons/hi";
 import Link from "next/link";
 import BASE_URL from "../../../urlConfig/urlConfig";
 import { SearchContext } from "../../SearchContext";
@@ -30,7 +28,7 @@ const ProductLists = () => {
 
   const fetchData = async () => {
     try {
-      const response = await fetch(`${BASE_URL}/Product/ProductList`);
+      const response = await apiFetch(`${BASE_URL}/Product/ProductList`);
       if (response.ok) {
         const data = await response.json();
         const processedData = data.map((product) => ({
@@ -109,7 +107,9 @@ const ProductLists = () => {
     }
   };
 
-  const indexOfLastItem = currentPage * itemsPerPage;
+  const totalPages = Math.ceil(sortedData.length / itemsPerPage);
+  const visiblePage = Math.min(currentPage, Math.max(1, totalPages));
+  const indexOfLastItem = visiblePage * itemsPerPage;
   const indexOfFirstItem = indexOfLastItem - itemsPerPage;
   const currentItems = sortedData.slice(indexOfFirstItem, indexOfLastItem);
 
@@ -162,8 +162,8 @@ const ProductLists = () => {
         </Link>
       </div>
 
-      <div className="py-4 overflow-x-auto">
-        <Table className="text-xs">
+      <div className="py-4">
+        <Table label="Property listings" resultCount={isLoading ? undefined : sortedData.length}>
           <Table.Head>
             <Table.HeadCell onClick={() => handleSort("id")}>
               {getSortIcon("id")} SN
@@ -242,12 +242,11 @@ const ProductLists = () => {
                     <Table.Cell>
                       <Link
                         href={`/dashboard/products/updataProduct/${product.id}`}
+                        className="admin-table-action"
+                        aria-label="Edit details"
+                        title="Edit details"
                       >
-                        <Tooltip content="View Details" placement="bottom">
-                          <Button className="rounded-full">
-                            <HiOutlineEye />
-                          </Button>
-                        </Tooltip>
+                        <HiOutlinePencilAlt aria-hidden="true" />
                       </Link>
                     </Table.Cell>
                   </Table.Row>
@@ -266,8 +265,8 @@ const ProductLists = () => {
 
       <div className="flex justify-end mt-4">
         <Pagination
-          currentPage={currentPage}
-          totalPages={Math.ceil(sortedData.length / itemsPerPage)}
+          currentPage={visiblePage}
+          totalPages={totalPages}
           onPageChange={setCurrentPage}
           showIcons
         />

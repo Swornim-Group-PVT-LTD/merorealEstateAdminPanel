@@ -1,16 +1,16 @@
 "use client";
+import apiFetch from "@/app/urlConfig/apiFetch";
 import React, { useState, useEffect, useContext } from "react";
 import {
   Button,
-  Pagination,
-  Table,
   Badge,
   Modal,
   Breadcrumb,
   Tooltip,
   ToggleSwitch,
 } from "flowbite-react";
-import { HiOutlineEye, HiOutlinePlus, HiHome } from "react-icons/hi";
+import Table, { Pagination } from "@/app/ui-component/dashboard/table/table";
+import { HiOutlinePencilAlt, HiOutlineEye, HiOutlinePlus, HiHome } from "react-icons/hi";
 import Image from "next/image";
 import Link from "next/link";
 import BASE_URL from "../../../urlConfig/urlConfig";
@@ -37,7 +37,7 @@ const AgentLists = () => {
 
   const fetchData = async () => {
     try {
-      const response = await fetch(`${BASE_URL}/Agent/AgentsList`);
+      const response = await apiFetch(`${BASE_URL}/Agent/AgentsList`);
       if (response.ok) {
         const data = await response.json();
         console.log(data);
@@ -90,7 +90,9 @@ const AgentLists = () => {
     return null;
   };
 
-  const indexOfLastItem = currentPage * itemsPerPage;
+  const totalPages = Math.ceil(sortedData.length / itemsPerPage);
+  const visiblePage = Math.min(currentPage, Math.max(1, totalPages));
+  const indexOfLastItem = visiblePage * itemsPerPage;
   const indexOfFirstItem = indexOfLastItem - itemsPerPage;
   const currentItems = sortedData.slice(indexOfFirstItem, indexOfLastItem);
 
@@ -137,7 +139,7 @@ const AgentLists = () => {
 
   const confirmStatusChange = async () => {
     try {
-      const detailsResponse = await fetch(
+      const detailsResponse = await apiFetch(
         `${BASE_URL}/Agent/UpdateAgents?id=${agentId}`
       );
       if (!detailsResponse.ok) {
@@ -168,7 +170,7 @@ const AgentLists = () => {
         formData.append("ImgFile", AgentDetails.agentImgPath);
       }
 
-      const updateResponse = await fetch(`${BASE_URL}/Agent/UpdateAgents`, {
+      const updateResponse = await apiFetch(`${BASE_URL}/Agent/UpdateAgents`, {
         method: "POST",
         body: formData,
       });
@@ -208,8 +210,8 @@ const AgentLists = () => {
           </Button>
         </Link>
       </div>
-      <div className="py-4 overflow-x-auto">
-        <Table>
+      <div className="py-4">
+        <Table label="Agents" resultCount={sortedData.length}>
           <Table.Head>
             <Table.HeadCell onClick={() => handleSort("id")}>
               {getSortIcon("id")} SN
@@ -289,19 +291,21 @@ const AgentLists = () => {
                         content="View Summary Details"
                         placement="bottom"
                       >
-                        <Button
-                          className="rounded-full text-lime-50 bg-lime-700 mr-2 hover:text-white-700"
+                        <button
+                          type="button"
+                          className="admin-table-action"
+                          aria-label="View agent"
                           onClick={() => handleViewDetails(agent)}
                         >
-                          <HiOutlineEye />
-                        </Button>
+                          <HiOutlineEye aria-hidden="true" />
+                        </button>
                       </Tooltip>
-                      <Link href={`/dashboard/agent/updateAgent/${agent.id}`}>
-                        <Tooltip content="View Details" placement="bottom">
-                          <Button className="rounded-full text-lime-50 hover:text-white-700">
-                            <HiOutlineEye />
-                          </Button>
-                        </Tooltip>
+                      <Link href={`/dashboard/agent/updateAgent/${agent.id}`}
+                        className="admin-table-action"
+                        aria-label="Edit details"
+                        title="Edit details"
+                      >
+                        <HiOutlinePencilAlt aria-hidden="true" />
                       </Link>
                     </div>
                   </Table.Cell>
@@ -319,8 +323,8 @@ const AgentLists = () => {
       </div>
       <div className="flex justify-end mt-4">
         <Pagination
-          currentPage={currentPage}
-          totalPages={Math.ceil(sortedData.length / itemsPerPage)}
+          currentPage={visiblePage}
+          totalPages={totalPages}
           onPageChange={setCurrentPage}
           showIcons
         />
@@ -337,7 +341,7 @@ const AgentLists = () => {
               <h2 className="modal-title ml-4">Details</h2>
               <hr className="mt-4" />
               <div>
-                <Table className="table">
+                <Table label="Agent details">
                   <Table.Body>
                     <Table.Row>
                       <Table.Cell>

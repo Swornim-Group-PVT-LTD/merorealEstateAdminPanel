@@ -6,7 +6,7 @@ export async function middleware(request) {
   const loggedInUserAccessPaths =
     request.nextUrl.pathname === "/dashboard" ||
     request.nextUrl.pathname.startsWith("/dashboard/");
-  const publicPaths = ["/", "/login", "/register"];
+  const publicPaths = ["/", "/login"];
 
   if (!authToken && loggedInUserAccessPaths) {
     return NextResponse.redirect(new URL("/login", request.url));
