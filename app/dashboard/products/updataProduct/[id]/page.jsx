@@ -1,4 +1,5 @@
 "use client";
+import ConfirmationDialog from "@/app/ui-component/feedback/confirmation-dialog";
 import apiFetch from "@/app/urlConfig/apiFetch";
 
 import React, { useEffect, useState, useRef, forwardRef } from "react";
@@ -7,14 +8,13 @@ import {
   Label,
   Button,
   ToggleSwitch,
-  Modal,
   TextInput,
   Card,
   FileInput,
   Spinner,
   Breadcrumb,
 } from "flowbite-react";
-import { ToastContainer, toast } from "react-toastify";
+import { toast } from "react-toastify";
 import {
   HiOutlineXCircle,
   HiSave,
@@ -23,7 +23,6 @@ import {
   HiTrash,
 } from "react-icons/hi";
 import { MdCancel } from "react-icons/md";
-import "react-toastify/dist/ReactToastify.css";
 import Image from "next/image";
 import BASE_URL from "../../../../urlConfig/urlConfig";
 import SERVER_URL from "../../../../urlConfig/serverUrl";
@@ -226,20 +225,16 @@ const UpdateProduct = ({ params }) => {
 
       if (response.ok) {
         toast.success("Successfully Deleted", {
-          position: "top-left",
+
           autoClose: 3000,
         });
         router.push("/dashboard/products/productList");
       } else {
         const errorMessage = await response.text();
-        toast.warning(`Error: ${errorMessage}`, {
-          position: "top-left",
-        });
+        toast.warning(`Error: ${errorMessage}`);
       }
     } catch (error) {
-      toast.error(`Server Error: ${error.message}`, {
-        position: "top-left",
-      });
+      toast.error(`Server Error: ${error.message}`);
     }
   };
 
@@ -254,7 +249,7 @@ const UpdateProduct = ({ params }) => {
     );
 
     toast.info("Image marked for deletion. Save to apply changes.", {
-      position: "top-left",
+
       autoClose: 2000,
     });
   };
@@ -294,23 +289,19 @@ const UpdateProduct = ({ params }) => {
 
       if (response.ok) {
         toast.success("Successfully Updated", {
-          position: "top-left",
+
           autoClose: 3000,
         });
         setIsEditable(false);
         fetchData();
         router.push("/dashboard/products/productList");
       } else {
-        toast.warning("Validation Error", {
-          position: "top-left",
-        });
+        toast.warning("Validation Error");
         const errorMessage = await response.text();
         console.error(`Error: ${errorMessage}`);
       }
     } catch (error) {
-      toast.error("Server Error", {
-        position: "top-left",
-      });
+      toast.error("Server Error");
     }
   };
 
@@ -903,46 +894,25 @@ const UpdateProduct = ({ params }) => {
         </div>
       )}
 
-      <Modal
-        show={isDeleteModalOpen}
-        onClose={() => setIsDeleteModalOpen(false)}
-      >
-        <Modal.Header>Delete Confirmation</Modal.Header>
-        <Modal.Body>
-          <p>Are you sure you want to delete this product?</p>
-        </Modal.Body>
-        <Modal.Footer>
-          <Button color="failure" onClick={handleDelete}>
-            Yes, Delete
-          </Button>
-          <Button onClick={() => setIsDeleteModalOpen(false)}>Cancel</Button>
-        </Modal.Footer>
-      </Modal>
+      <ConfirmationDialog
+        open={isDeleteModalOpen}
+        title="Delete property?"
+        description="This property will be removed from the list."
+        label="Delete property"
+        action="delete"
+        onCancel={() => setIsDeleteModalOpen(false)}
+        onConfirm={handleDelete}
+      />
 
-      <Modal
-        show={isUpdateModalOpen}
-        onClose={() => setIsUpdateModalOpen(false)}
-      >
-        <Modal.Header>Update Confirmation</Modal.Header>
-        <Modal.Body>
-          <p>Are you sure you want to update this product?</p>
-        </Modal.Body>
-        <Modal.Footer>
-          <Button
-            onClick={(e) => {
-              setIsUpdateModalOpen(false);
-              handleSubmit(e);
-            }}
-          >
-            Yes
-          </Button>
-          <Button color="failure" onClick={() => setIsUpdateModalOpen(false)}>
-            Cancel
-          </Button>
-        </Modal.Footer>
-      </Modal>
+      <ConfirmationDialog
+        open={isUpdateModalOpen}
+        title="Save changes?"
+        description="Apply these changes to the property?"
+        label="Save changes"
+        onCancel={() => setIsUpdateModalOpen(false)}
+        onConfirm={(event) => { setIsUpdateModalOpen(false); handleSubmit(event); }}
+      />
 
-      <ToastContainer />
     </div>
   );
 };

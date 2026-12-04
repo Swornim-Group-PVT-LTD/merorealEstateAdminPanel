@@ -1,7 +1,7 @@
 "use client";
 
+import Dialog from "@/app/ui-component/feedback/dialog";
 import { useEffect, useId, useRef, useState } from "react";
-import { Modal } from "flowbite-react";
 import { MdAdd, MdCheck, MdOutlineAccountTree, MdOutlineAddPhotoAlternate, MdOutlineCategory } from "react-icons/md";
 import apiFetch from "@/app/urlConfig/apiFetch";
 import BASE_URL from "../../urlConfig/urlConfig";
@@ -137,15 +137,14 @@ export default function CreateCategoryDialog({ kind, onCreated }) {
       <button className="primary-action" type="button" onClick={openDialog}>
         <MdAdd aria-hidden="true" /> Add {config.label}
       </button>
-      <Modal show={open} size="lg" dismissible={!saving} initialFocus={nameInput}
-        onClose={() => { if (!saving) setOpen(false); }}
-        theme={{ content: { base: "relative w-full p-4" } }}>
-        <Modal.Header className={styles.heading} theme={{ title: styles.title, close: { base: styles.close } }}>
+      <Dialog show={open} size="lg" dismissible={!saving} initialFocus={nameInput}
+        onClose={() => { if (!saving) setOpen(false); }}>
+        <Dialog.Header className={styles.heading} theme={{ title: styles.title, close: { base: styles.close } }}>
           <span className={styles.icon}><Icon aria-hidden="true" /></span>
           <span>Add {config.label}</span>
-        </Modal.Header>
+        </Dialog.Header>
 
-        <Modal.Body className={styles.body}>
+        <Dialog.Body className={styles.body}>
           <form id={formId} className={styles.form} onSubmit={save}>
             <fieldset disabled={saving}>
               {isSubcategory && (
@@ -196,16 +195,16 @@ export default function CreateCategoryDialog({ kind, onCreated }) {
             </fieldset>
             {error && <p className={styles.error} role="alert">{error}</p>}
           </form>
-        </Modal.Body>
+        </Dialog.Body>
 
-        <Modal.Footer className={styles.footer}>
+        <Dialog.Footer className={styles.footer}>
           <button className={styles.cancel} type="button" disabled={saving} onClick={() => setOpen(false)}>Cancel</button>
           <button className="primary-action" type="submit" form={formId}
             disabled={saving || loading || (isSubcategory && (!code || !parents.length))}>
             <MdCheck aria-hidden="true" /> {saving ? "Saving…" : `Save ${config.label}`}
           </button>
-        </Modal.Footer>
-      </Modal>
+        </Dialog.Footer>
+      </Dialog>
     </div>
   );
 }

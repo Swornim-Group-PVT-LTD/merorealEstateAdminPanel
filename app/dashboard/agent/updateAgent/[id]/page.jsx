@@ -1,4 +1,5 @@
 "use client";
+import ConfirmationDialog from "@/app/ui-component/feedback/confirmation-dialog";
 import apiFetch from "@/app/urlConfig/apiFetch";
 
 import { useCallback, useEffect, useState } from "react";
@@ -7,17 +8,15 @@ import {
   Label,
   Button,
   ToggleSwitch,
-  Modal,
   TextInput,
   Card,
   Breadcrumb,
   BreadcrumbItem,
   FileInput,
 } from "flowbite-react";
-import { ToastContainer, toast } from "react-toastify";
+import { toast } from "react-toastify";
 import { HiOutlineXCircle, HiSave, HiPencilAlt, HiHome } from "react-icons/hi";
 import { MdCancel } from "react-icons/md";
-import "react-toastify/dist/ReactToastify.css";
 import Image from "next/image";
 import BASE_URL from "../../../../urlConfig/urlConfig";
 import SERVER_URL from "../../../../urlConfig/serverUrl";
@@ -138,30 +137,24 @@ const UpdateAgent = ({ params }) => {
 
       if (response.ok) {
         toast.success("Successfully Deleted", {
-          position: "top-left",
+
           autoClose: 3000,
         });
         router.push("/dashboard/carouselimage");
       } else {
-        toast.warning("Validation Error", {
-          position: "top-left",
-        });
+        toast.warning("Validation Error");
         const errorMessage = await response.text();
         console.error(`Error: ${errorMessage}`);
         throw new Error(errorMessage);
       }
     } catch (error) {
-      toast.error("Server Error", {
-        position: "top-left",
-      });
+      toast.error("Server Error");
     }
   };
 
   const handleSubmit = async (updatedFormData = formData) => {
     if (!validateForm()) {
-      toast.warning("Please fill all required fields", {
-        position: "top-left",
-      });
+      toast.warning("Please fill all required fields");
       return;
     }
     const formDataToSend = new FormData();
@@ -176,23 +169,19 @@ const UpdateAgent = ({ params }) => {
 
       if (response.ok) {
         toast.success("Successfully Uploaded", {
-          position: "top-left",
+
           autoClose: 3000,
         });
         setIsEditable(false);
         // fetchData();
       } else {
-        toast.warning("Validation Error", {
-          position: "top-left",
-        });
+        toast.warning("Validation Error");
         const errorMessage = await response.text();
         console.error(`Error: ${errorMessage}`);
         throw new Error(errorMessage);
       }
     } catch (error) {
-      toast.error("Server Error", {
-        position: "top-left",
-      });
+      toast.error("Server Error");
     }
   };
 
@@ -529,45 +518,25 @@ const UpdateAgent = ({ params }) => {
         )}
       </div>
 
-      <Modal show={isModalOpen} onClose={() => setIsModalOpen(false)}>
-        <Modal.Header>Confirm Delete</Modal.Header>
-        <Modal.Body>
-          <p>Are you sure you want to delete this agent?</p>
-        </Modal.Body>
-        <Modal.Footer>
-          <Button onClick={() => setIsModalOpen(false)}>Cancel</Button>
-          <Button color="red" onClick={handleDelete}>
-            Delete
-          </Button>
-        </Modal.Footer>
-      </Modal>
+      <ConfirmationDialog
+        open={isModalOpen}
+        title="Delete agent?"
+        description="This agent will be removed from the list."
+        label="Delete agent"
+        action="delete"
+        onCancel={() => setIsModalOpen(false)}
+        onConfirm={handleDelete}
+      />
 
-      <Modal
-        show={isUpdateModalOpen}
-        onClose={() => setIsUpdateModalOpen(false)}
-      >
-        <Modal.Header>Update Confirmation</Modal.Header>
-        <Modal.Body>
-          <p>Are you sure you want to update?</p>
-        </Modal.Body>
-        <Modal.Footer>
-          <Button
-            onClick={() => {
-              setIsUpdateModalOpen(false);
-              handleSubmit();
-            }}
-          >
-            Yes
-          </Button>
-          <Button
-            className="bg-red-700 text-gray-100"
-            onClick={() => setIsUpdateModalOpen(false)}
-          >
-           Cancel
-          </Button>
-        </Modal.Footer>
-      </Modal>
-      <ToastContainer />
+      <ConfirmationDialog
+        open={isUpdateModalOpen}
+        title="Save changes?"
+        description="Apply these changes to the agent?"
+        label="Save changes"
+        onCancel={() => setIsUpdateModalOpen(false)}
+        onConfirm={() => { setIsUpdateModalOpen(false); handleSubmit(); }}
+      />
+
     </div>
   );
 };

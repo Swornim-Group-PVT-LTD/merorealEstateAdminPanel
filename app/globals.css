@@ -523,3 +523,7 @@ button:enabled, select:enabled { cursor: pointer; }
 @media (min-width: 768px) {
   .sidebar-collapsed .nav-submenu { margin-left: 0; padding-left: 0; border: 0; }
 }
+
+.admin-table-actions { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.admin-table-delete { color: #a8263a; }
+.admin-table-delete:hover { color: #8c1c2d; background: #fce9eb; }

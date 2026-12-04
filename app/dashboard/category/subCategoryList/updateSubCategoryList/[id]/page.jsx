@@ -1,4 +1,5 @@
 "use client";
+import ConfirmationDialog from "@/app/ui-component/feedback/confirmation-dialog";
 import apiFetch from "@/app/urlConfig/apiFetch";
 import { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
@@ -7,15 +8,13 @@ import {
   Button,
   TextInput,
   ToggleSwitch,
-  Modal,
   FileInput,
   Breadcrumb,
   Card,
 } from "flowbite-react";
 import { HiHome, HiPencilAlt } from "react-icons/hi";
 import { MdCancel } from "react-icons/md";
-import { ToastContainer, toast } from "react-toastify";
-import "react-toastify/dist/ReactToastify.css";
+import { toast } from "react-toastify";
 import BASE_URL from "../../../../../urlConfig/urlConfig";
 import Image from "next/image";
 import SERVER_URL from "../../../../../urlConfig/serverUrl";
@@ -111,7 +110,7 @@ const UpdateSubCategory = ({ params }) => {
       if (response.ok) {
         const message = await response.text();
         toast.success(successMessage, {
-          position: "top-left",
+
           autoClose: 3000,
         });
         setEditModeCode(false);
@@ -120,12 +119,12 @@ const UpdateSubCategory = ({ params }) => {
       } else {
         const errorMessage = await response.text();
         console.error(`Error: ${errorMessage}`);
-        toast.warning("Validation Error", { position: "top-left" });
+        toast.warning("Validation Error");
         throw new Error(errorMessage);
       }
     } catch (error) {
       console.error("Server Error:", error);
-      toast.error("Server Error", { position: "top-left" });
+      toast.error("Server Error");
     }
   };
 
@@ -336,55 +335,24 @@ const UpdateSubCategory = ({ params }) => {
           </Card>
         )}
       </div>
-      <Modal show={isModalOpen} onClose={() => setIsModalOpen(false)}>
-        <Modal.Header>Delete Confirmation</Modal.Header>
-        <Modal.Body>
-          <p>Are you sure you want to delete this sub-category?</p>
-        </Modal.Body>
-        <Modal.Footer>
-          <Button
-            onClick={() => setIsModalOpen(false)}
-            className="bg-gray-300 text-gray-800"
-          >
-            Cancel
-          </Button>
-          <Button
-            onClick={() => {
-              setIsModalOpen(false);
-              handleDelete();
-            }}
-            className="bg-red-600 text-white"
-          >
-            Confirm
-          </Button>
-        </Modal.Footer>
-      </Modal>
-      <Modal
-        show={isUpdateModalOpen}
-        onClose={() => setIsUpdateModalOpen(false)}
-      >
-        <Modal.Header>Update Confirmation</Modal.Header>
-        <Modal.Body>
-          <p>Are you sure you want to update?</p>
-        </Modal.Body>
-        <Modal.Footer>
-          <Button
-            onClick={() => {
-              setIsUpdateModalOpen(false);
-              handleSubmit();
-            }}
-          >
-            Yes
-          </Button>
-          <Button
-            className="bg-red-700 text-gray-100"
-            onClick={() => setIsUpdateModalOpen(false)}
-          >
-            Cancel
-          </Button>
-        </Modal.Footer>
-      </Modal>
-      <ToastContainer />
+      <ConfirmationDialog
+        open={isModalOpen}
+        title="Delete subcategory?"
+        description="This subcategory will be removed from the list."
+        label="Delete subcategory"
+        action="delete"
+        onCancel={() => setIsModalOpen(false)}
+        onConfirm={() => { setIsModalOpen(false); handleDelete(); }}
+      />
+      <ConfirmationDialog
+        open={isUpdateModalOpen}
+        title="Save changes?"
+        description="Apply these changes to the subcategory?"
+        label="Save changes"
+        onCancel={() => setIsUpdateModalOpen(false)}
+        onConfirm={() => { setIsUpdateModalOpen(false); handleSubmit(); }}
+      />
+
     </div>
   );
 };

@@ -1,4 +1,5 @@
 "use client";
+import DeleteRowAction from "@/app/ui-component/dashboard/table/delete-row-action";
 import apiFetch from "@/app/urlConfig/apiFetch";
 import React, { useState, useEffect, useContext } from "react";
 import {
@@ -211,14 +212,18 @@ const CustomerLeads = () => {
                             )}
                           </Table.Cell>
                           <Table.Cell>
-                            <Link
-                              href={`/dashboard/customerLead/UpdateCustomerLead/${leadList.id}`}
-                              className="admin-table-action"
-                              aria-label="Edit details"
-                              title="Edit details"
-                            >
-                              <HiOutlinePencilAlt aria-hidden="true" />
-                            </Link>
+                            <div className="admin-table-actions">
+                              <Link
+                                href={`/dashboard/customerLead/UpdateCustomerLead/${leadList.id}`}
+                                className="admin-table-action"
+                                aria-label="Edit details"
+                                title="Edit details"
+                              >
+                                <HiOutlinePencilAlt aria-hidden="true" />
+                              </Link>
+                              <DeleteRowAction entity="customer lead" id={leadList.id} name={[leadList.firstName, leadList.lastName].filter(Boolean).join(" ")}
+                                onDeleted={(id) => setUserData((records) => records.filter((item) => item.id !== id))} />
+                            </div>
                           </Table.Cell>
                         </Table.Row>
                       ))

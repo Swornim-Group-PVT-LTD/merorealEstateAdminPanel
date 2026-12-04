@@ -1,8 +1,7 @@
 "use client";
 import { MdOutlineApartment, MdOutlineVisibility, MdOutlineVisibilityOff } from "react-icons/md";
 import { useState } from "react";
-import { ToastContainer, toast } from "react-toastify";
-import "react-toastify/dist/ReactToastify.css";
+import { toast } from "react-toastify";
 import { useRouter } from "next/navigation";
 import BASE_URL from "../../../urlConfig/urlConfig";
 import { setCookie } from "nookies"; // Import setCookie from nookies
@@ -120,15 +119,11 @@ const LoginForm = () => {
       } else {
         const errorMessage = await response.text();
         console.error(`Failed to submit form data: ${errorMessage}`);
-        toast.warning("Validation Error!", {
-          position: "top-left",
-        });
+        toast.warning("Validation Error!");
       }
     } catch (error) {
       console.error("Error:", error);
-      toast.error("Server Error!", {
-        position: "top-right",
-      });
+      toast.error("Server Error!");
     } finally {
       setPending(false);
     }
@@ -153,7 +148,7 @@ const LoginForm = () => {
           <button className="primary-action" type="submit" disabled={pending}>{pending ? "Signing in…" : "Sign in"}</button>
         </form>
       </section>
-      <ToastContainer />
+
     </main>
   );
 };

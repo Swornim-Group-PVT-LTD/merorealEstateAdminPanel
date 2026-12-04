@@ -1,4 +1,5 @@
 "use client";
+import DeleteRowAction from "@/app/ui-component/dashboard/table/delete-row-action";
 import Link from "next/link";
 import apiFetch from "@/app/urlConfig/apiFetch";
 import React, { useEffect, useState, useContext } from "react";
@@ -157,17 +158,8 @@ const UserDetailsPage = () => {
                       </span>
                     </Table.Cell>
                     <Table.Cell>
-                      <button
-                        type="button"
-                        className="inline-block text-gray-500 hover:text-gray-700"
-                      >
-                        <svg
-                          className="inline-block h-6 w-6 fill-current"
-                          viewBox="0 0 24 24"
-                        >
-                          <path d="M12 6a2 2 0 110-4 2 2 0 010 4zm0 8a2 2 0 110-4 2 2 0 010 4zm-2 6a2 2 0 104 0 2 2 0 00-4 0z" />
-                        </svg>
-                      </button>
+                      <DeleteRowAction entity="user" id={user.id} name={user.username}
+                        onDeleted={(id) => setUserData((records) => records.filter((item) => item.id !== id))} />
                     </Table.Cell>
                   </Table.Row>
                 ))

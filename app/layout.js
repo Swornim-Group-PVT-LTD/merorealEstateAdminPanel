@@ -1,4 +1,5 @@
 import "./globals.css";
+import Notifications from "./ui-component/feedback/notifications";
 
 export const metadata = {
   title: "Mero Real Estate Admin",
@@ -8,7 +9,7 @@ export const metadata = {
 export default function RootLayout({ children }) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>{children}<Notifications /></body>
     </html>
   );
 }
