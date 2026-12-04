@@ -1,4 +1,5 @@
 "use client";
+import apiFetch from "@/app/urlConfig/apiFetch";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -47,7 +48,7 @@ const UpdateCustomerLead = ({ params }) => {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const response = await fetch(`${BASE_URL}/Lead/UpdateLead?id=${id}`);
+        const response = await apiFetch(`${BASE_URL}/Lead/UpdateLead?id=${id}`);
         if (response.ok) {
           const data = await response.json();
           console.log("here i am", data);
@@ -80,7 +81,7 @@ const UpdateCustomerLead = ({ params }) => {
     const updatedFormData = { ...formData, deleted: true };
     setFormData(updatedFormData);
     try {
-      const response = await fetch(`${BASE_URL}/Lead/UpdateLead`, {
+      const response = await apiFetch(`${BASE_URL}/Lead/UpdateLead`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -102,7 +103,7 @@ const UpdateCustomerLead = ({ params }) => {
 
   const handleSubmit = async () => {
     try {
-      const response = await fetch(`${BASE_URL}/Lead/UpdateLead`, {
+      const response = await apiFetch(`${BASE_URL}/Lead/UpdateLead`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -158,10 +159,10 @@ const UpdateCustomerLead = ({ params }) => {
             </div>
 
             {isEditable ? (
-              <form className="mr-4 ml-4 pt-4 pb-4">
+              <form className="admin-editor">
                 <div className="space-y-12">
                   <div className="border-b border-gray-900/10 pb-12">
-                    <div className="mt-10 grid grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-6">
+                    <div className="admin-editor-grid grid grid-cols-1 gap-4 sm:grid-cols-6">
                       <div className="sm:col-span-2">
                         <div className="mt-2">
                           <Label>First Name</Label>

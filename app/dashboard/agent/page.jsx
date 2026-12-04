@@ -1,33 +1,33 @@
 "use client";
-import React, { useState, useRef, forwardRef, useEffect } from "react";
-import {
-  FileInput,
-  Label,
-  Button,
-  TextInput,
-  Textarea,
-  Breadcrumb,
-} from "flowbite-react";
-import { HiOutlineXCircle, HiSave, HiHome } from "react-icons/hi";
-import { useRouter } from "next/navigation";
-import { ToastContainer, toast } from "react-toastify";
+
+import { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import BASE_URL from "../../urlConfig/urlConfig";
-import "react-toastify/dist/ReactToastify.css";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  MdArrowBack, MdCheck, MdOutlineBadge, MdOutlineContactPhone, MdOutlineLink,
+  MdOutlinePerson, MdOutlinePhotoCamera, MdOutlineSubject,
+} from "react-icons/md";
+import apiFetch from "@/app/urlConfig/apiFetch";
+import BASE_URL from "../../urlConfig/urlConfig";
+import styles from "./agent-form.module.css";
 
-// Dynamically import JoditEditor with React.forwardRef
-const JoditEditor = dynamic(
-  () =>
-    import("jodit-react").then((mod) =>
-      // eslint-disable-next-line react/display-name
-      forwardRef((props, ref) => <mod.default {...props} ref={ref} />)
-    ),
-  { ssr: false }
-);
+const agentList = "/dashboard/agent/agentList";
+const JoditEditor = dynamic(() => import("jodit-react"), {
+  ssr: false,
+  loading: () => <p className={styles.editorLoading} role="status">Loading biography editor…</p>,
+});
 
-// Define initial state separately
-const initialFormData = {
+const editorConfig = {
+  placeholder: "Write a short biography for the agent’s profile.",
+  buttons: ["bold", "italic", "ul", "ol", "link", "undo", "redo"],
+  toolbarAdaptive: false,
+  toolbarButtonSize: "small",
+  statusbar: false,
+  minHeight: 145,
+};
+
+const initialFields = {
   AgentCode: "",
   AgentName: "",
   Contact: "",
@@ -36,8 +36,6 @@ const initialFormData = {
   Address: "",
   Skill: "",
   Email: "",
-  Description: "",
-  ImgFile: null,
   FBLink: "",
   WebsiteLink: "",
   LinkedInLink: "",
@@ -45,320 +43,192 @@ const initialFormData = {
   Deleted: false,
 };
 
-const AddAgent = () => {
-  const [formData, setFormData] = useState(initialFormData);
+function Section({ title, icon: Icon, children }) {
+  return (
+    <section className={styles.panel}>
+      <header className={styles.sectionHeading}>
+        <span className={styles.icon}><Icon aria-hidden="true" /></span>
+        <h2>{title}</h2>
+      </header>
+      {children}
+    </section>
+  );
+}
+
+export default function AddAgent() {
   const router = useRouter();
   const editor = useRef(null);
-  const ImgFileRef = useRef(null)
+  const fileInput = useRef(null);
+  const [fields, setFields] = useState(initialFields);
+  const [photo, setPhoto] = useState(null);
+  const [preview, setPreview] = useState("");
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+  const [lookupFailed, setLookupFailed] = useState(false);
+  const attachEditor = useCallback((instance) => { editor.current = instance; }, []);
 
   useEffect(() => {
-    fetchAgentData()
-  },[])
+    const controller = new AbortController();
+    async function loadCode() {
+      try {
+        const response = await apiFetch(`${BASE_URL}/Agent/AgentsList`, { signal: controller.signal });
+        if (!response.ok) throw new Error("Unable to load agent codes");
+        const agents = await response.json();
+        const maxCode = agents.reduce((max, agent) => Math.max(max, parseInt(agent.agentCode, 10) || 0), 0);
+        setFields((previous) => previous.AgentCode ? previous : {
+          ...previous,
+          AgentCode: String(maxCode + 1).padStart(3, "0"),
+        });
+      } catch {
+        if (!controller.signal.aborted) setLookupFailed(true);
+      }
+    }
+    loadCode();
+    return () => controller.abort();
+  }, []);
 
+  useEffect(() => {
+    if (!photo) return;
+    const url = URL.createObjectURL(photo);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [photo]);
 
-  const fetchAgentData = async () => {
-    try{
+  function bind(name) {
+    return {
+      id: name,
+      name,
+      value: fields[name],
+      onChange: (event) => {
+        const { value } = event.target;
+        setFields((previous) => ({ ...previous, [name]: value }));
+      },
+    };
+  }
 
-        const response = await fetch(`${BASE_URL}/Agent/AgentsList`);
-        if (response.ok){
-          const data = await response.json()
-          console.log(data)
-    
-          // finds the max agent code and increments it
-          const maxAgentCode = data.reduce((max, Agent) => {
-            const code = parseInt(Agent.agentCode,10);
-            return code > max ? code : max
-          },0)
-    
-          const nextAgentCode = (maxAgentCode + 1).toString().padStart(3,'0')
-      
-          setFormData((prevData) => ({
-            ...prevData,
-            AgentCode: nextAgentCode
-          }))
-        }else{
-          const errorMessage = await response.text();
-          console.log(`Error: ${errorMessage}`)
-        }
+  function removePhoto() {
+    setPhoto(null);
+    setPreview("");
+    if (fileInput.current) fileInput.current.value = "";
+  }
 
-    }catch(error){
-      console.log("Error occured",error)
+  async function handleSubmit(event) {
+    event.preventDefault();
+    if (pending) return;
+    setPending(true);
+    setError("");
+
+    try {
+      const data = new FormData();
+      for (const [key, value] of Object.entries(fields)) data.append(key, value);
+      data.append("Description", editor.current?.value ?? "");
+      data.append("ImgFile", photo);
+      const response = await apiFetch(`${BASE_URL}/Agent/CreateAgent`, { method: "POST", body: data });
+      if (!response.ok) {
+        setError("The agent could not be saved. Check the details and try again.");
+        return;
+      }
+      router.push(agentList);
+    } catch {
+      setError("Unable to reach the server. Try saving again.");
+    } finally {
+      setPending(false);
     }
   }
-  // Handle input change for all form fields
-  const handleInputChange = (event) => {
-    const { name, value, type, files } = event.target;
-    if (type === "file") {
-      setFormData((prevData) => ({
-        ...prevData,
-        [name]: files[0],
-      }));
-    } else {
-      setFormData((prevData) => ({
-        ...prevData,
-        [name]: value,
-      }));
-    }
-  };
-
-  // Handle Jodit Editor content change
-  const handleEditorChange = (newContent) => {
-    setFormData((prevData) => ({ ...prevData, Description: newContent }));
-  };
-
-  // Handle form submission
-  const handleSubmit = async (event) => {
-    event.preventDefault();
-    const formDataToSend = new FormData(); // Create a new FormData object
-    Object.entries(formData).forEach(([key, value]) => {
-      formDataToSend.append(key, value);
-    });
-    try {
-      const response = await fetch(`${BASE_URL}/Agent/CreateAgent`, {
-        method: "POST",
-        body: formDataToSend,
-      });
-      if (response.ok) {
-        toast.success("Successfully added agent!", {
-          position: "bottom-right",
-        });
-        // Reset form data to initial state
-        // router.push("/dashboard/agent/agentList")
-        setFormData(initialFormData);
-        ImgFileRef.current.value = null
-      } else {
-        const errorMessage = await response.text();
-        console.error(`Failed to add data: ${errorMessage}`);
-        toast.error(`Failed to add agent: ${errorMessage}`, {
-          position: "top-right",
-        });
-      }
-
-      fetchAgentData()
-    } catch (error) {
-      console.error("Error:", error);
-      toast.error("An error occurred. Please try again.", {
-        position: "top-right",
-      });
-    }
-  };
 
   return (
-    <div className="">
-      <Breadcrumb
-        aria-label="Solid background breadcrumb example"
-        className="bg-slate-200 px-5 py-3 rounded-md mt-4"
-      >
-        <Breadcrumb.Item icon={HiHome}>
-          <Link href="/dashboard">Dashboard</Link>
-        </Breadcrumb.Item>
-        <Breadcrumb.Item>Add Agent</Breadcrumb.Item>
-      </Breadcrumb>
-      <div className="content-surface overflow-hidden mt-4">
-        <form className="mr-4 ml-4 pt-4 pb-4" onSubmit={handleSubmit}>
-          <div className="space-y-12">
-            <div className="border-b border-gray-900/10 pb-12">
-              <h2 className="text-base font-semibold leading-7 text-cyan-600">
-                Add Agent Information
-              </h2>
-              <div className="mt-10 grid grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-6">
-                <div className="sm:col-span-2">
-                  <Label htmlFor="AgentCode" value="Agent Code" />
-                  <div className="mt-2">
-                    <TextInput
-                      type="text"
-                      name="AgentCode"
-                      id="AgentCode"
-                      autoComplete="AgentCode"
-                      value={formData.AgentCode}
-                      onChange={handleInputChange}
-                      required
-                    />
-                  </div>
-                </div>
-                <div className="sm:col-span-2">
-                  <Label htmlFor="AgentName" value="Agent Name" />
-                  <div className="mt-2">
-                    <TextInput
-                      type="text"
-                      name="AgentName"
-                      id="AgentName"
-                      autoComplete="AgentName"
-                      value={formData.AgentName}
-                      onChange={handleInputChange}
-                      required
-                    />
-                  </div>
-                </div>
-                <div className="sm:col-span-2">
-                  <Label htmlFor="Designation" value="Designation" />
-                  <div className="mt-2">
-                    <TextInput
-                      type="text"
-                      name="Designation"
-                      id="Designation"
-                      autoComplete="Designation"
-                      value={formData.Designation}
-                      onChange={handleInputChange}
-                    />
-                  </div>
-                </div>
-                <div className="sm:col-span-2">
-                  <Label htmlFor="Experience" value="Experience" />
-                  <div className="mt-2">
-                    <TextInput
-                      type="text"
-                      name="Experience"
-                      id="Experience"
-                      autoComplete="Experience"
-                      value={formData.Experience}
-                      onChange={handleInputChange}
-                    />
-                  </div>
-                </div>
-                <div className="sm:col-span-2">
-                  <Label htmlFor="Email" value="Email" />
-                  <div className="mt-2">
-                    <TextInput
-                      type="email"
-                      name="Email"
-                      id="Email"
-                      autoComplete="Email"
-                      value={formData.Email}
-                      onChange={handleInputChange}
-                    />
-                  </div>
-                </div>
-                <div className="sm:col-span-2">
-                  <Label htmlFor="Contact" value="Contact Number" />
-                  <div className="mt-2">
-                    <TextInput
-                      type="text"
-                      name="Contact"
-                      id="Contact"
-                      autoComplete="Contact"
-                      value={formData.Contact}
-                      onChange={handleInputChange}
-                    />
-                  </div>
-                </div>
-                <div className="sm:col-span-full">
-                  <Label htmlFor="Address" value="Address" />
-                  <div className="mt-2">
-                    <TextInput
-                      type="text"
-                      name="Address"
-                      id="Address"
-                      autoComplete="Address"
-                      value={formData.Address}
-                      onChange={handleInputChange}
-                    />
-                  </div>
-                </div>
-                <div className="sm:col-span-full">
-                  <Label htmlFor="Skill" value="Skills" />
-                  <div className="mt-2">
-                    <Textarea
-                      name="Skill"
-                      id="Skill"
-                      autoComplete="Skill"
-                      value={formData.Skill}
-                      onChange={handleInputChange}
-                    />
-                  </div>
-                </div>
+    <div className={styles.page}>
+      <header className={styles.header}>
+        <div>
+          <h1>Add agent</h1>
+          <p>Create an agent profile with contact details and a biography.</p>
+        </div>
+        <Link href={agentList}><MdArrowBack aria-hidden="true" /> Agent list</Link>
+      </header>
 
-                <div className="col-span-full">
-                  <Label htmlFor="Description" value="Detail Information" />
-                  <div className="mt-2">
-                    <JoditEditor
-                      ref={editor}
-                      value={formData.Description}
-                      config={{
-                        readonly: false,
-                        placeholder: "Start typing...",
-                      }}
-                      tabIndex={1}
-                      onBlur={handleEditorChange}
-                    />
-                  </div>
-                </div>
-                <div className="sm:col-span-full">
-                  <Label htmlFor="ImgFile" value="Upload Image" />
-                  <div className="mt-2">
-                    <FileInput
-                      ref={ImgFileRef}
-                      name="ImgFile"
-                      id="ImgFile"
-                      autoComplete="ImgFile"
-                      accept="image/*"
-                      onChange={handleInputChange}
-                    />
-                  </div>
-                </div>
+      <form className={styles.form} aria-label="New agent" onSubmit={handleSubmit}>
+        <fieldset className={styles.columns} disabled={pending}>
+          <div className={styles.stack}>
+            <Section title="Agent details" icon={MdOutlineBadge}>
+              <div className={styles.fields}>
+                <label className={styles.wide}>Full name <span aria-hidden="true">*</span>
+                  <input {...bind("AgentName")} autoComplete="name" required />
+                </label>
+                <label>Agent code <span aria-hidden="true">*</span>
+                  <input {...bind("AgentCode")} inputMode="numeric" required />
+                </label>
+                <label>Designation<input {...bind("Designation")} autoComplete="organization-title" /></label>
+                <label className={styles.wide}>Experience<input {...bind("Experience")} placeholder="e.g. 5 years in residential sales" /></label>
+                {lookupFailed && <p className={styles.wide} role="status">Could not suggest an agent code. Enter one manually.</p>}
+              </div>
+            </Section>
 
-                <div className="sm:col-span-2">
-                  <Label htmlFor="FBLink" value="Facebook Link" />
-                  <div className="mt-2">
-                    <TextInput
-                      type="text"
-                      name="FBLink"
-                      id="FBLink"
-                      autoComplete="FBLink"
-                      value={formData.FBLink}
-                      onChange={handleInputChange}
-                      required
-                    />
-                  </div>
-                </div>
-                <div className="sm:col-span-2">
-                  <Label htmlFor="WebsiteLink" value="Website Link" />
-                  <div className="mt-2">
-                    <TextInput
-                      type="text"
-                      name="WebsiteLink"
-                      id="WebsiteLink"
-                      autoComplete="WebsiteLink"
-                      value={formData.WebsiteLink}
-                      onChange={handleInputChange}
-                    />
-                  </div>
-                </div>
-                <div className="sm:col-span-2">
-                  <Label htmlFor="LinkedInLink" value="LinkedIn" />
-                  <div className="mt-2">
-                    <TextInput
-                      type="text"
-                      name="LinkedInLink"
-                      id="LinkedInLink"
-                      autoComplete="LinkedInLink"
-                      value={formData.LinkedInLink}
-                      onChange={handleInputChange}
-                    />
-                  </div>
+            <Section title="Contact details" icon={MdOutlineContactPhone}>
+              <div className={styles.fields}>
+                <label>Email<input {...bind("Email")} type="email" autoComplete="email" /></label>
+                <label>Phone number<input {...bind("Contact")} type="tel" autoComplete="tel" /></label>
+                <label className={styles.wide}>Address<input {...bind("Address")} autoComplete="street-address" /></label>
+              </div>
+            </Section>
+
+            <Section title="Biography and skills" icon={MdOutlineSubject}>
+              <div className={styles.fields}>
+                <label className={styles.wide}>Skills
+                  <textarea {...bind("Skill")} rows={2} placeholder="e.g. Negotiation, property valuation" />
+                </label>
+                <div className={`${styles.wide} ${styles.editor}`}>
+                  <label htmlFor="Description">Biography</label>
+                  <JoditEditor id="Description" config={editorConfig} editorRef={attachEditor} />
                 </div>
               </div>
-            </div>
+            </Section>
           </div>
 
-          <div className="mt-6 flex items-center justify-end gap-x-6">
-            <Button
-              color="failure"
-              onClick={() => router.push("/dashboard/agent")}
-            >
-              <HiOutlineXCircle />
-              &nbsp;Cancel
-            </Button>
-            <Button type="submit">
-              <HiSave />
-              &nbsp;Save
-            </Button>
+          <div className={styles.stack}>
+            <Section title="Profile photo" icon={MdOutlinePhotoCamera}>
+              <label className={styles.upload}>
+                <input ref={fileInput} id="ImgFile" aria-label="Profile photo" type="file" accept="image/*"
+                  onChange={(event) => setPhoto(event.target.files[0] ?? null)} />
+                {photo && preview ? (
+                  <>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={preview} alt="Selected profile photo" />
+                    <span>{photo.name}</span>
+                  </>
+                ) : (
+                  <>
+                    <MdOutlinePerson aria-hidden="true" />
+                    <strong>Choose a photo</strong>
+                  </>
+                )}
+              </label>
+              {photo && <button className={styles.remove} type="button" onClick={removePhoto}>Remove photo</button>}
+            </Section>
+
+            <Section title="Online links" icon={MdOutlineLink}>
+              <div className={styles.fields}>
+                <label className={styles.wide}>Facebook <span aria-hidden="true">*</span>
+                  <input {...bind("FBLink")} inputMode="url" placeholder="https://facebook.com/…" required />
+                </label>
+                <label className={styles.wide}>Website
+                  <input {...bind("WebsiteLink")} inputMode="url" placeholder="https://…" />
+                </label>
+                <label className={styles.wide}>LinkedIn
+                  <input {...bind("LinkedInLink")} inputMode="url" placeholder="https://linkedin.com/…" />
+                </label>
+              </div>
+            </Section>
           </div>
-        </form>
-      </div>
-      <ToastContainer />
+        </fieldset>
+
+        <footer className={styles.footer}>
+          {error ? <p role="alert" className={styles.error}>{error}</p> : <p>Fields marked with * are required.</p>}
+          <div className={styles.actions}>
+            <Link href={agentList}>Cancel</Link>
+            <button type="submit" className="primary-action" disabled={pending}><MdCheck aria-hidden="true" /> {pending ? "Saving…" : "Save agent"}</button>
+          </div>
+        </footer>
+      </form>
     </div>
   );
-};
-
-export default AddAgent;
+}

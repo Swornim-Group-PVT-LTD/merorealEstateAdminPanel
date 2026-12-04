@@ -14,8 +14,8 @@ export default function Logout() {
   }
 
   return (
-    <button type="button" onClick={handleLogout}>
-      <MdLogout aria-hidden="true" /> Sign out
+    <button type="button" aria-label="Sign out" title="Sign out" onClick={handleLogout}>
+      <MdLogout aria-hidden="true" /> <span className="nav-label">Sign out</span>
     </button>
   );
 }

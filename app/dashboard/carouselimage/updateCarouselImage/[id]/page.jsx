@@ -1,4 +1,5 @@
 "use client";
+import apiFetch from "@/app/urlConfig/apiFetch";
 import { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -42,7 +43,7 @@ const UpdateCarouselImage = ({ params }) => {
 
   const fetchData = useCallback(async () => {
     try {
-      const response = await fetch(
+      const response = await apiFetch(
         `${BASE_URL}/Caruosel/CaruoselInfoUpdate?id=${id}`
       );
       if (response.ok) {
@@ -105,7 +106,7 @@ const UpdateCarouselImage = ({ params }) => {
     const updatedFormData = { ...formData, deleted: true };
     setFormData(updatedFormData);
     try {
-      const response = await fetch(`${BASE_URL}/Caruosel/CaruoselInfoUpdate`, {
+      const response = await apiFetch(`${BASE_URL}/Caruosel/CaruoselInfoUpdate`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -136,7 +137,7 @@ const UpdateCarouselImage = ({ params }) => {
 
   const handleSubmit = async () => {
     try {
-      const response = await fetch(`${BASE_URL}/Caruosel/CaruoselInfoUpdate`, {
+      const response = await apiFetch(`${BASE_URL}/Caruosel/CaruoselInfoUpdate`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -205,7 +206,7 @@ const UpdateCarouselImage = ({ params }) => {
               )}
             </div>
             {editMode ? (
-              <form className="mr-4 ml-4  pb-4">
+              <form className="admin-editor">
                 <div className="flex flex-col gap-y-8">
                   <div>
                     <Label htmlFor="file-upload-helper-text" className="mt-2">

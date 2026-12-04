@@ -1,4 +1,5 @@
 "use client";
+import apiFetch from "@/app/urlConfig/apiFetch";
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -50,7 +51,7 @@ const UpdateAgent = ({ params }) => {
 
   const fetchData = useCallback(async () => {
     try {
-      const response = await fetch(`${BASE_URL}/Agent/UpdateAgents?id=${id}`);
+      const response = await apiFetch(`${BASE_URL}/Agent/UpdateAgents?id=${id}`);
       if (response.ok) {
         const data = await response.json();
         console.log(data);
@@ -127,7 +128,7 @@ const UpdateAgent = ({ params }) => {
     const updatedFormData = { ...formData, deleted: true };
     setFormData(updatedFormData);
     try {
-      const response = await fetch(`${BASE_URL}/Agent/UpdateAgents`, {
+      const response = await apiFetch(`${BASE_URL}/Agent/UpdateAgents`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -168,7 +169,7 @@ const UpdateAgent = ({ params }) => {
       formDataToSend.append(key, value);
     });
     try {
-      const response = await fetch(`${BASE_URL}/Agent/UpdateAgents`, {
+      const response = await apiFetch(`${BASE_URL}/Agent/UpdateAgents`, {
         method: "POST",
         body: formDataToSend,
       });
@@ -235,10 +236,10 @@ const UpdateAgent = ({ params }) => {
           )}
         </div>
         {isEditable ? (
-          <form className="mr-4 ml-4 pt-4 pb-4">
+          <form className="admin-editor">
             <div className="space-y-12">
               <div className="border-b border-gray-900/10 pb-12">
-                <div className="mt-10 grid grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-6">
+                <div className="admin-editor-grid grid grid-cols-1 gap-4 sm:grid-cols-6">
                   <div className="sm:col-span-2">
                     <div className="mt-2">
                       <Label>Agent Code</Label>

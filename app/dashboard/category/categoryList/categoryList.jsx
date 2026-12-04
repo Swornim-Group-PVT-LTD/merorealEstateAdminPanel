@@ -1,4 +1,5 @@
 "use client";
+import apiFetch from "@/app/urlConfig/apiFetch";
 import React, {
   useState,
   useEffect,
@@ -8,13 +9,12 @@ import React, {
 } from "react";
 import {
   Button,
-  Pagination,
-  Table,
-  Badge,
   Spinner,
-  ToggleSwitch,
   Modal,
 } from "flowbite-react";
+import { CatalogEmpty, CatalogStatus } from "../catalog-table";
+import styles from "../catalog.module.css";
+import Table, { Pagination } from "@/app/ui-component/dashboard/table/table";
 import { HiOutlinePencilAlt } from "react-icons/hi";
 import Link from "next/link";
 import BASE_URL from "../../../urlConfig/urlConfig";
@@ -44,7 +44,7 @@ const CategoryList = forwardRef(({}, ref) => {
 
   const fetchData = async () => {
     try {
-      const response = await fetch(`${BASE_URL}/MenuCategory/CategoryList`);
+      const response = await apiFetch(`${BASE_URL}/MenuCategory/CategoryList`);
       if (response.ok) {
         const data = await response.json();
         const processedData = data.map((carouselList) => ({
@@ -101,22 +101,11 @@ const CategoryList = forwardRef(({}, ref) => {
     return null;
   };
 
-  const indexOfLastItem = currentPage * itemsPerPage;
+  const totalPages = Math.ceil(sortedData.length / itemsPerPage);
+  const visiblePage = Math.min(currentPage, Math.max(1, totalPages));
+  const indexOfLastItem = visiblePage * itemsPerPage;
   const indexOfFirstItem = indexOfLastItem - itemsPerPage;
   const currentItems = sortedData.slice(indexOfFirstItem, indexOfLastItem);
-
-  const getSerialNumber = (index) => {
-    if (sortBy == "id") {
-      const totalItems = sortedData.length;
-      if (sortOrder === "asc") {
-        return indexOfFirstItem + index + 1;
-      } else {
-        return totalItems - indexOfFirstItem - index;
-      }
-    }
-
-    return indexOfFirstItem + index + 1;
-  };
 
   const highlightText = (text) => {
     if (!searchQuery) return text;
@@ -140,7 +129,7 @@ const CategoryList = forwardRef(({}, ref) => {
   const confirmStatusChange = async () => {
     setIsLoading(true);
     try {
-      const detailsResponse = await fetch(
+      const detailsResponse = await apiFetch(
         `${BASE_URL}/MenuCategory/UpdateMenuCategory?id=${currentCategoryId}`
       );
       if (!detailsResponse.ok) {
@@ -159,7 +148,7 @@ const CategoryList = forwardRef(({}, ref) => {
         formData.append("imagePath", categoryDetails.thumbnailImagePath);
       }
 
-      const updateResponse = await fetch(
+      const updateResponse = await apiFetch(
         `${BASE_URL}/MenuCategory/UpdateMenuCategory`,
         {
           method: "POST",
@@ -182,118 +171,66 @@ const CategoryList = forwardRef(({}, ref) => {
   };
 
   return (
-    <div className="">
-      <div className="container">
-        <div>
-          <div className="-mx-4 sm:-mx-8 px-4 sm:px-8 py-4 overflow-x-auto">
-            <div className="content-surface inline-block min-w-full overflow-hidden">
-              <Table>
-                <Table.Head>
-                  <Table.HeadCell onClick={() => handleSort("id")}>
-                    {getSortIcon("id")}SN
-                  </Table.HeadCell>
-                  <Table.HeadCell onClick={() => handleSort("categoryCode")}>
-                    {getSortIcon("categoryCode")} Category Code
-                  </Table.HeadCell>
-                  <Table.HeadCell onClick={() => handleSort("categoryName")}>
-                    {getSortIcon("categoryName")} Category
-                  </Table.HeadCell>
-                  <Table.HeadCell>Status</Table.HeadCell>
-                  <Table.HeadCell>Update Status</Table.HeadCell>
-                  <Table.HeadCell>Action</Table.HeadCell>
-                </Table.Head>
-
-                {isLoading ? (
-                  <Table.Body>
-                    <Table.Row>
-                      <Table.Cell colSpan={6}>
-                        <div className="flex justify-center items-center h-36">
-                          <Spinner />
-                        </div>
-                      </Table.Cell>
-                    </Table.Row>
-                  </Table.Body>
-                ) : (
-                  <Table.Body>
-                    {currentItems.length > 0 ? (
-                      currentItems.map((carouselList, index) => (
-                        <Table.Row key={carouselList.id}>
-                          <Table.Cell>{getSerialNumber(index)}</Table.Cell>
-                          <Table.Cell>
-                            <div className="flex">
-                              <div className="ml-3">
-                                <p className="text-gray-900 whitespace-no-wrap">
-                                  {highlightText(carouselList.categoryCode)}
-                                </p>
-                              </div>
-                            </div>
-                          </Table.Cell>
-                          <Table.Cell>
-                            <p className="text-gray-900 whitespace-no-wrap">
-                              {highlightText(carouselList.categoryTitle)}
-                            </p>
-                          </Table.Cell>
-                          <Table.Cell>
-                            {carouselList.isActive ? (
-                              <Badge
-                                color="success"
-                                style={{ width: "fit-content" }}
-                              >
-                                {highlightText("Active")}
-                              </Badge>
-                            ) : (
-                              <Badge
-                                color="failure"
-                                style={{ width: "fit-content" }}
-                              >
-                                {highlightText("Inactive")}
-                              </Badge>
-                            )}
-                          </Table.Cell>
-                          <Table.Cell>
-                            <ToggleSwitch
-                              checked={carouselList.isActive}
-                              onChange={() =>
-                                handleStatusToggle(
-                                  carouselList.id,
-                                  carouselList.isActive
-                                )
-                              }
-                            />
-                          </Table.Cell>
-                          <Table.Cell>
-                            <Link
-                              href={`/dashboard/category/updateCatagory/${carouselList.id}`}
-                            >
-                              <Button className="cursor-pointer text-lime-50 mr-2 hover:text-white-700">
-                                <HiOutlinePencilAlt /> &nbsp;Edit Category
-                              </Button>
-                            </Link>
-                          </Table.Cell>
-                        </Table.Row>
-                      ))
-                    ) : (
-                      <Table.Row>
-                        <Table.Cell colSpan={6} className="text-center">
-                          No Items Found
-                        </Table.Cell>
-                      </Table.Row>
-                    )}
-                  </Table.Body>
-                )}
-              </Table>
-            </div>
-          </div>
-          <div className="flex justify-end mt-4">
-            <Pagination
-              currentPage={currentPage}
-              totalPages={Math.ceil(sortedData.length / itemsPerPage)}
-              onPageChange={(page) => setCurrentPage(page)}
-              showIcons
-            />
-          </div>
+    <div className={styles.records}>
+      <Table label="Categories" resultCount={isLoading ? undefined : sortedData.length}>
+        <Table.Head>
+          <Table.HeadCell onClick={() => handleSort("categoryTitle")}>
+            {getSortIcon("categoryTitle")} Category
+          </Table.HeadCell>
+          <Table.HeadCell onClick={() => handleSort("categoryCode")}>
+            {getSortIcon("categoryCode")} Code
+          </Table.HeadCell>
+          <Table.HeadCell onClick={() => handleSort("isActive")}>
+            {getSortIcon("isActive")} Status
+          </Table.HeadCell>
+          <Table.HeadCell className={styles.actionColumn}>Actions</Table.HeadCell>
+        </Table.Head>
+        <Table.Body>
+          {isLoading ? (
+            <Table.Row>
+              <Table.Cell colSpan={4}><Spinner aria-label="Loading categories" /></Table.Cell>
+            </Table.Row>
+          ) : currentItems.length ? (
+            currentItems.map((category) => (
+              <Table.Row key={category.id}>
+                <Table.Cell><span className={styles.recordName}>{highlightText(category.categoryTitle)}</span></Table.Cell>
+                <Table.Cell><span className={styles.code}>{highlightText(category.categoryCode)}</span></Table.Cell>
+                <Table.Cell>
+                  <CatalogStatus
+                    active={category.isActive}
+                    title={category.categoryTitle}
+                    onChange={() => handleStatusToggle(category.id, category.isActive)}
+                  />
+                </Table.Cell>
+                <Table.Cell className={styles.actionColumn}>
+                  <Link
+                    href={`/dashboard/category/updateCatagory/${category.id}`}
+                    className={styles.edit}
+                    aria-label={`Edit ${category.categoryTitle}`}
+                  >
+                    <HiOutlinePencilAlt aria-hidden="true" /> Edit
+                  </Link>
+                </Table.Cell>
+              </Table.Row>
+            ))
+          ) : (
+            <Table.Row>
+              <Table.Cell colSpan={4}>
+                <CatalogEmpty
+                  filtered={Boolean(searchQuery)}
+                  title="categories"
+                  description="Add a category to group your property listings."
+                />
+              </Table.Cell>
+            </Table.Row>
+          )}
+        </Table.Body>
+      </Table>
+      {totalPages > 1 && (
+        <div className={styles.pagination}>
+          <Pagination currentPage={visiblePage} totalPages={totalPages} onPageChange={setCurrentPage} showIcons />
         </div>
-      </div>
+      )}
       <Modal show={openModal} onClose={() => setOpenModal(false)}>
         <Modal.Header>Update Confirmation</Modal.Header>
         <Modal.Body>Are you sure you want to change the status?</Modal.Body>

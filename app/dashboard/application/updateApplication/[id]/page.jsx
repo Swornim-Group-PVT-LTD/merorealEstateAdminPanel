@@ -1,4 +1,5 @@
 "use client";
+import apiFetch from "@/app/urlConfig/apiFetch";
 
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
@@ -49,7 +50,7 @@ const UpdateApplication = ({ params }) => {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const response = await fetch(
+        const response = await apiFetch(
           `${BASE_URL}/ApplicationForm/UpdateApplicationForm?id=${id}`
         );
 
@@ -107,7 +108,7 @@ const UpdateApplication = ({ params }) => {
 
     setFormData(updatedData);
     try {
-      const response = await fetch(
+      const response = await apiFetch(
         `${BASE_URL}/ApplicationForm/UpdateApplicationForm`,
         {
           method: "POST",
@@ -130,7 +131,7 @@ const UpdateApplication = ({ params }) => {
 
   const handleSubmit = async () => {
     try {
-      const response = await fetch(
+      const response = await apiFetch(
         `${BASE_URL}/ApplicationForm/UpdateApplicationForm`,
         {
           method: "POST",
@@ -196,10 +197,10 @@ const UpdateApplication = ({ params }) => {
             </div>
 
             {isEditable ? (
-              <form className="mr-4 ml-4 pt-4 pb-4">
+              <form className="admin-editor">
                 <div className="space-y-12">
                   <div className="border-b border-gray-900/10 pb-12">
-                    <div className="mt-10 grid grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-6">
+                    <div className="admin-editor-grid grid grid-cols-1 gap-4 sm:grid-cols-6">
                       <div className="sm:col-span-2">
                         <div className="mt-2">
                           <Label>First Name </Label>

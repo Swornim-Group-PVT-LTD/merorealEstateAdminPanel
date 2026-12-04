@@ -1,15 +1,13 @@
 "use client";
+import apiFetch from "@/app/urlConfig/apiFetch";
 import React, { useState, useEffect, useContext } from "react";
 import {
-  Button,
-  Pagination,
-  Table,
   Badge,
   Spinner,
   Breadcrumb,
-  Tooltip,
 } from "flowbite-react";
-import { HiOutlineEye, HiHome } from "react-icons/hi";
+import Table, { Pagination } from "@/app/ui-component/dashboard/table/table";
+import { HiOutlinePencilAlt, HiHome } from "react-icons/hi";
 import Link from "next/link";
 import BASE_URL from "../../urlConfig/urlConfig";
 import { SearchContext } from "../SearchContext";
@@ -29,7 +27,7 @@ const Application = () => {
 
   const fetchData = async () => {
     try {
-      const response = await fetch(
+      const response = await apiFetch(
         `${BASE_URL}/ApplicationForm/ApplicationFormList`
       );
       if (response.ok) {
@@ -82,7 +80,9 @@ const Application = () => {
       : valueB.localeCompare(valueA);
   });
 
-  const indexOfLastItem = currentPage * itemsPerPage;
+  const totalPages = Math.ceil(sortedData.length / itemsPerPage);
+  const visiblePage = Math.min(currentPage, Math.max(1, totalPages));
+  const indexOfLastItem = visiblePage * itemsPerPage;
   const indexOfFirstItem = indexOfLastItem - itemsPerPage;
   const currentItems = sortedData.slice(indexOfFirstItem, indexOfLastItem);
 
@@ -103,9 +103,9 @@ const Application = () => {
       </Breadcrumb>
 
       <div className="container">
-        <div className="-mx-4 sm:-mx-8 px-4 sm:px-8 py-4 overflow-x-auto">
-          <div className="content-surface inline-block min-w-full overflow-hidden">
-            <Table>
+        <div className="py-4">
+          <div className="min-w-0">
+            <Table label="Applications" resultCount={isLoading ? undefined : sortedData.length}>
               <Table.Head>
                 <Table.HeadCell onClick={() => handleSort("id")}>
                   {getSortIcon("id")} SN
@@ -160,12 +160,11 @@ const Application = () => {
                           <Table.Cell>
                             <Link
                               href={`/dashboard/application/updateApplication/${leadList.id}`}
+                              className="admin-table-action"
+                              aria-label="Edit details"
+                              title="Edit details"
                             >
-                              <Tooltip content="View Details">
-                                <Button className="rounded-full">
-                                  <HiOutlineEye />
-                                </Button>
-                              </Tooltip>
+                              <HiOutlinePencilAlt aria-hidden="true" />
                             </Link>
                           </Table.Cell>
                         </Table.Row>
@@ -185,8 +184,8 @@ const Application = () => {
 
         <div className="flex justify-end mt-4">
           <Pagination
-            currentPage={currentPage}
-            totalPages={Math.ceil(sortedData.length / itemsPerPage)}
+            currentPage={visiblePage}
+            totalPages={totalPages}
             onPageChange={setCurrentPage}
             showIcons
           />
