@@ -1,4 +1,5 @@
 "use client";
+import apiFetch from "@/app/urlConfig/apiFetch";
 
 import Link from "next/link";
 import dynamic from "next/dynamic";
@@ -27,7 +28,7 @@ export default function Dashboard() {
     const controller = new AbortController();
     Promise.all(metrics.map(async ({ key, endpoint }) => {
       try {
-        const response = await fetch(`${BASE_URL}/${endpoint}`, { signal: controller.signal });
+        const response = await apiFetch(`${BASE_URL}/${endpoint}`, { signal: controller.signal });
         const data = response.ok ? await response.json() : null;
         return [key, Array.isArray(data) ? data : null];
       } catch {

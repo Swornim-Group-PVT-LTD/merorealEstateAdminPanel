@@ -10,7 +10,7 @@ import { SearchContext } from "../../../dashboard/SearchContext";
 const searchableRoutes = new Set([
   "/dashboard", "/dashboard/products/productList", "/dashboard/userdetails",
   "/dashboard/category", "/dashboard/agent/agentList", "/dashboard/orderlist",
-  "/dashboard/customerLead", "/dashboard/application", "/dashboard/carouselimage",
+  "/dashboard/customerLead", "/dashboard/application", "/dashboard/carouselimage", "/dashboard/carouselimage/list",
 ]);
 
 export default function Navbar() {

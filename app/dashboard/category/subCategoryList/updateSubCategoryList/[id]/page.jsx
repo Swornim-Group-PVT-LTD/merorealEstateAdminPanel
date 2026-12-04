@@ -1,4 +1,5 @@
 "use client";
+import apiFetch from "@/app/urlConfig/apiFetch";
 import { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -40,7 +41,7 @@ const UpdateSubCategory = ({ params }) => {
 
   const fetchData = useCallback(async () => {
     try {
-      const response = await fetch(
+      const response = await apiFetch(
         `${BASE_URL}/MenuSubCategory/UpdateSubMenuCategory?id=${id}`
       );
       if (response.ok) {
@@ -102,7 +103,7 @@ const UpdateSubCategory = ({ params }) => {
       formDataToSend.append(key, value);
     });
     try {
-      const response = await fetch(url, {
+      const response = await apiFetch(url, {
         method: "POST",
         body: formDataToSend,
       });
@@ -181,7 +182,7 @@ const UpdateSubCategory = ({ params }) => {
         </div>
 
         {editModeCode ? (
-          <form className="mr-4 ml-4  pb-4" onSubmit={handleSubmit}>
+          <form className="admin-editor" onSubmit={handleSubmit}>
             <div>
               <Label>Category Image Preview</Label>
               <div className="mr-5  ml-4 mt-5">

@@ -1,12 +1,5 @@
-"use client";
-import React from "react";
-import RegisterForm from "../ui-component/register/registerform/registerForm";
-const Register = () => {
-  return (
-    <>
-      <RegisterForm />
-    </>
-  );
-};
+import { redirect } from "next/navigation";
 
-export default Register;
+export default function RegisterPage() {
+  redirect("/dashboard/userdetails/create");
+}

@@ -1,6 +1,10 @@
 "use client";
+import Link from "next/link";
+import apiFetch from "@/app/urlConfig/apiFetch";
 import React, { useEffect, useState, useContext } from "react";
-import { Table, Pagination, Spinner } from "flowbite-react";
+import { Spinner
+} from "flowbite-react";
+import Table, { Pagination } from "@/app/ui-component/dashboard/table/table";
 import BASE_URL from "../../urlConfig/urlConfig";
 import { SearchContext } from "../SearchContext";
 
@@ -30,7 +34,7 @@ const UserDetailsPage = () => {
 
   const fetchData = async () => {
     try {
-      const response = await fetch(`${BASE_URL}/User`);
+      const response = await apiFetch(`${BASE_URL}/User`);
       if (response.ok) {
         const data = await response.json();
         if (!Array.isArray(data)) throw new Error("Unexpected user list response");
@@ -102,8 +106,9 @@ const UserDetailsPage = () => {
 
   return (
     <div className="container">
-      <div className="py-4 overflow-x-auto">
-        <Table>
+      <Link href="/dashboard/userdetails/create">Create an account</Link>
+      <div className="py-4">
+        <Table label="Registered users" resultCount={isLoading ? undefined : sortedData.length}>
           <Table.Head>
             <Table.HeadCell onClick={() => handleSort("id")}>
               {getSortIcon("id")} SN
