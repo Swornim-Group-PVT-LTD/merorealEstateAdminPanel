@@ -1,4 +1,5 @@
 "use client";
+import StatusSwitch from "@/app/ui-component/dashboard/status-switch";
 import ConfirmationDialog from "@/app/ui-component/feedback/confirmation-dialog";
 import apiFetch from "@/app/urlConfig/apiFetch";
 
@@ -7,7 +8,6 @@ import { useParams, useRouter } from "next/navigation";
 import {
   Label,
   Button,
-  ToggleSwitch,
   TextInput,
   Card,
   Spinner,
@@ -273,8 +273,9 @@ const UpdateApplication = ({ params }) => {
                       <div className="sm:col-span-2">
                         <div className="mt-2">
                           <Label>Status</Label>
-                          <ToggleSwitch
+                          <StatusSwitch
                             checked={formData.status}
+                            label="Application status"
                             onChange={handleToggleChange}
                           />
                         </div>

@@ -181,31 +181,6 @@
 .description { margin-top: 4px; color: var(--muted); font-size: .84rem; overflow-wrap: anywhere; }
 .destination { margin-top: 7px; overflow: hidden; color: var(--green); text-overflow: ellipsis; white-space: nowrap; font-size: .8rem; }
 .cardActions { padding: 9px 12px; border-top: 1px solid #e6eeeb; }
-.status {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 5px 6px;
-  border-radius: 7px;
-  color: var(--muted);
-  font-size: .8rem;
-  font-weight: 650;
-}
-.status:hover { background: #edf3f0; }
-.status > span { width: 30px; height: 17px; position: relative; border-radius: 999px; background: #6f8088; }
-.status > span::after {
-  content: "";
-  position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 11px;
-  height: 11px;
-  border-radius: 50%;
-  background: white;
-}
-.status[aria-checked="true"] { color: var(--green); }
-.status[aria-checked="true"] > span { background: var(--green); }
-.status[aria-checked="true"] > span::after { transform: translateX(13px); }
 .largePreview { overflow: hidden; border-radius: 10px; }
 .largePreview img { object-fit: contain; }
 .empty {

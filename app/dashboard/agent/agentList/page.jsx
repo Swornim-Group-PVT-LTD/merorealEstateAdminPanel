@@ -1,7 +1,9 @@
 "use client";
+import StatusSwitch from "@/app/ui-component/dashboard/status-switch";
 import DeleteRowAction from "@/app/ui-component/dashboard/table/delete-row-action";
 import Dialog from "@/app/ui-component/feedback/dialog";
 import ConfirmationDialog from "@/app/ui-component/feedback/confirmation-dialog";
+import { RecordFacts, RecordPhoto, RecordSection, RecordStatus } from "@/app/ui-component/dashboard/record-details";
 import apiFetch from "@/app/urlConfig/apiFetch";
 import React, { useState, useEffect, useContext } from "react";
 import {
@@ -9,14 +11,11 @@ import {
   Badge,
   Breadcrumb,
   Tooltip,
-  ToggleSwitch,
 } from "flowbite-react";
 import Table, { Pagination } from "@/app/ui-component/dashboard/table/table";
 import { HiOutlinePencilAlt, HiOutlineEye, HiOutlinePlus, HiHome } from "react-icons/hi";
-import Image from "next/image";
 import Link from "next/link";
 import BASE_URL from "../../../urlConfig/urlConfig";
-import SERVER_URL from "../../../urlConfig/serverUrl";
 import { SearchContext } from "../../SearchContext";
 
 const AgentLists = () => {
@@ -45,7 +44,6 @@ const AgentLists = () => {
         console.log(data);
         const processedData = data.map((agentList) => ({
           ...agentList,
-          imagePath: agentList.agentImgPath.replace("~", ""),
           isActive: agentList.status === true,
         }));
         setAgentListData(processedData);
@@ -249,14 +247,8 @@ const AgentLists = () => {
                   <Table.Cell>{highlightText(agent.agentCode)}</Table.Cell>
                   <Table.Cell>
                     <div className="flex items-center">
-                      <div className="flex-shrink-0 w-10 h-10">
-                        <Image
-                          className="w-full h-full rounded-full"
-                          src={`${SERVER_URL}${agent.imagePath}`}
-                          alt=""
-                          width={50}
-                          height={50}
-                        />
+                      <div className="agent-table-photo">
+                        <RecordPhoto portrait path={agent.agentImgPath} />
                       </div>
                       <div className="ml-3">
                         <p className="text-gray-600">
@@ -280,8 +272,9 @@ const AgentLists = () => {
                     )}
                   </Table.Cell>
                   <Table.Cell>
-                    <ToggleSwitch
+                    <StatusSwitch
                       checked={agent.isActive}
+                      label={`Active status for ${agent.agentName}`}
                       onChange={() =>
                         handleStatusToggle(agent.id, agent.isActive)
                       }
@@ -333,53 +326,28 @@ const AgentLists = () => {
           showIcons
         />
       </div>
-      <Dialog show={isModalOpen} onClose={handleCloseModal}>
-        <Dialog.Header>{selectedRow?.agentName || "Agent details"}</Dialog.Header>
+      <Dialog show={isModalOpen} onClose={handleCloseModal} size="lg">
+        <Dialog.Header>Agent profile</Dialog.Header>
         <Dialog.Body>
           {selectedRow && (
-          <Table label="Agent details">
-            <Table.Body>
-              <Table.Row>
-                <Table.Cell>
-                  <strong>Full name:</strong>
-                </Table.Cell>
-                <Table.Cell>{selectedRow.agentName}</Table.Cell>
-              </Table.Row>
-
-              <Table.Row>
-                <Table.Cell>
-                  <strong>Designation:</strong>
-                </Table.Cell>
-                <Table.Cell>{selectedRow.designation}</Table.Cell>
-              </Table.Row>
-              <Table.Row>
-                <Table.Cell>
-                  <strong>Email Address:</strong>
-                </Table.Cell>
-                <Table.Cell>{selectedRow.email}</Table.Cell>
-              </Table.Row>
-              <Table.Row>
-                <Table.Cell>
-                  <strong>Phone Number:</strong>
-                </Table.Cell>
-                <Table.Cell>{selectedRow.contact}</Table.Cell>
-              </Table.Row>
-              <Table.Row>
-                <Table.Cell>
-                  <strong>Status:</strong>
-                </Table.Cell>
-                <Table.Cell>
-                  {selectedRow.isActive ? (
-                    <Badge color="success">Active</Badge>
-                  ) : (
-                    <Badge color="failure">Inactive</Badge>
-                  )}
-                </Table.Cell>
-              </Table.Row>
-            </Table.Body>
-          </Table>
+            <>
+              <div className="mb-4 flex items-center gap-3">
+                <RecordPhoto portrait path={selectedRow.agentImgPath} />
+                <div className="min-w-0">
+                  <p className="break-words text-base font-bold">{selectedRow.agentName}</p>
+                  <p className="my-1 break-words text-sm text-slate-600">{selectedRow.designation}</p>
+                  <RecordStatus active={selectedRow.isActive} />
+                </div>
+              </div>
+              <RecordSection title="Contact information">
+                <RecordFacts items={[["Email", selectedRow.email], ["Phone", selectedRow.contact]]} />
+              </RecordSection>
+            </>
           )}
         </Dialog.Body>
+        <Dialog.Footer>
+          <Button color="light" onClick={handleCloseModal}>Close</Button>
+        </Dialog.Footer>
       </Dialog>
 
       <ConfirmationDialog

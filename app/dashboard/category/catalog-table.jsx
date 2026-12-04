@@ -1,20 +1,9 @@
+import StatusSwitch from "@/app/ui-component/dashboard/status-switch";
 import { MdOutlineInventory2 } from "react-icons/md";
 import styles from "./catalog.module.css";
 
 export function CatalogStatus({ active, title, onChange }) {
-  return (
-    <button
-      className={styles.status}
-      type="button"
-      role="switch"
-      aria-label={`Active status for ${title}`}
-      aria-checked={active}
-      onClick={onChange}
-    >
-      <span className={styles.track} aria-hidden="true" />
-      <span>{active ? "Active" : "Inactive"}</span>
-    </button>
-  );
+  return <StatusSwitch checked={active} label={`Active status for ${title}`} onChange={onChange} />;
 }
 
 export function CatalogEmpty({ filtered, title, description }) {

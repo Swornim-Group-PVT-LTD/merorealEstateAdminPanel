@@ -1,24 +1,20 @@
 "use client";
+import StatusSwitch from "@/app/ui-component/dashboard/status-switch";
 import ConfirmationDialog from "@/app/ui-component/feedback/confirmation-dialog";
+import { RecordFacts, RecordHeading, RecordSection, RecordStatus } from "@/app/ui-component/dashboard/record-details";
 import apiFetch from "@/app/urlConfig/apiFetch";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-  Label,
   Button,
-  ToggleSwitch,
-  TextInput,
-  Card,
   Spinner,
   Breadcrumb,
   BreadcrumbItem,
 } from "flowbite-react";
 import { toast } from "react-toastify";
 import { HiOutlineXCircle, HiSave, HiPencilAlt, HiHome } from "react-icons/hi";
-import Image from "next/image";
 import BASE_URL from "../../../../urlConfig/urlConfig";
-import SERVER_URL from "../../../../urlConfig/serverUrl";
 import Link from "next/link";
 
 const UpdateCustomerLead = ({ params }) => {
@@ -40,7 +36,6 @@ const UpdateCustomerLead = ({ params }) => {
     queryMessage: "",
   });
   const [isEditable, setIsEditable] = useState(false);
-  const [isModalOpen, setIsModalOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isUpdateModalOpen, setIsUpdateModalOpen] = useState(false);
 
@@ -66,11 +61,6 @@ const UpdateCustomerLead = ({ params }) => {
 
     fetchData();
   }, [id]);
-
-  const handleInputChange = (e) => {
-    const { name, value } = e.target;
-    setFormData({ ...formData, [name]: value });
-  };
 
   const handleToggleChange = () => {
     setFormData({ ...formData, status: !formData.status });
@@ -107,11 +97,13 @@ const UpdateCustomerLead = ({ params }) => {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(formData),
+        body: JSON.stringify({ id: formData.id, status: formData.status }),
       });
 
       if (response.ok) {
-        toast.success("Successfully Updated");
+        toast.success("Lead status updated.");
+        setCustomerLeadUpdate((current) => ({ ...current, status: formData.status }));
+        setIsEditable(false);
       } else {
         toast.warning("Validation Error");
       }
@@ -122,6 +114,7 @@ const UpdateCustomerLead = ({ params }) => {
   };
 
   const toggleEditMode = () => {
+    if (isEditable) setFormData(customerLeadUpdate);
     setIsEditable(!isEditable);
   };
 
@@ -147,224 +140,41 @@ const UpdateCustomerLead = ({ params }) => {
           </Breadcrumb>
 
           <div className="content-surface overflow-hidden mt-4">
-            <div className="flex justify-between mr-4 ml-4 mb-4 mt-4">
-              <h2 className="text-xl font-bold">Customer Lead Details</h2>
-              {!isEditable && (
-                <Button onClick={toggleEditMode}>
-                  <HiPencilAlt />
-                  &nbsp; Edit
-                </Button>
-              )}
-            </div>
+            <RecordHeading title={[formData.firstName, formData.lastName].filter(Boolean).join(" ") || "Customer lead"}
+              subtitle={formData.property}>
+              <Button onClick={toggleEditMode} color={isEditable ? "light" : undefined}>
+                {isEditable ? "Cancel" : <><HiPencilAlt aria-hidden="true" />&nbsp; Edit status</>}
+              </Button>
+            </RecordHeading>
 
             {isEditable ? (
-              <form className="admin-editor">
-                <div className="space-y-12">
-                  <div className="border-b border-gray-900/10 pb-12">
-                    <div className="admin-editor-grid grid grid-cols-1 gap-4 sm:grid-cols-6">
-                      <div className="sm:col-span-2">
-                        <div className="mt-2">
-                          <Label>First Name</Label>
-                          <TextInput
-                            name="firstName"
-                            value={formData.firstName}
-                            onChange={handleInputChange}
-                          />
-                        </div>
-                      </div>
-                      <div className="sm:col-span-2">
-                        <div className="mt-2">
-                          <Label>Last Name</Label>
-                          <TextInput
-                            name="lastName"
-                            value={formData.lastName}
-                            onChange={handleInputChange}
-                          />
-                        </div>
-                      </div>
-                      <div className="sm:col-span-2">
-                        <div className="mt-2">
-                          <Label>Address</Label>
-                          <TextInput
-                            name="address"
-                            value={formData.address}
-                            onChange={handleInputChange}
-                          />
-                        </div>
-                      </div>
-                      <div className="sm:col-span-2">
-                        <div className="mt-2">
-                          <Label>Phone Number</Label>
-                          <TextInput
-                            name="phonenumber"
-                            value={formData.phonenumber}
-                            onChange={handleInputChange}
-                          />
-                        </div>
-                      </div>
-                      <div className="sm:col-span-2">
-                        <div className="mt-2">
-                          <Label>Email</Label>
-                          <TextInput
-                            name="email"
-                            value={formData.email}
-                            onChange={handleInputChange}
-                          />
-                        </div>
-                      </div>
-                      <div className="sm:col-span-2">
-                        <div className="mt-2">
-                          <Label>Property</Label>
-                          <TextInput
-                            name="property"
-                            value={formData.property}
-                            onChange={handleInputChange}
-                          />
-                        </div>
-                      </div>
-                      <div className="sm:col-span-2">
-                        <div className="mt-2">
-                          <Label>Category</Label>
-                          <TextInput
-                            name="category"
-                            value={formData.category}
-                            onChange={handleInputChange}
-                          />
-                        </div>
-                      </div>
-                      <div className="sm:col-span-2">
-                        <div className="mt-2">
-                          <Label>Agent</Label>
-                          <TextInput
-                            name="agent"
-                            value={formData.agent}
-                            onChange={handleInputChange}
-                          />
-                        </div>
-                      </div>
-                      <div className="sm:col-span-2">
-                        <div className="mt-2">
-                          <Label>Query Message</Label>
-                          <TextInput
-                            name="queryMessage"
-                            value={formData.queryMessage}
-                            onChange={handleInputChange}
-                          />
-                        </div>
-                      </div>
-                      <div className="sm:col-span-2">
-                        <div className="mt-2">
-                          <Label>Status</Label>
-                          <ToggleSwitch
-                            checked={formData.status}
-                            onChange={handleToggleChange}
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-                <div className="flex justify-between mt-4">
-                  <Button onClick={handleSubmit}>
-                    <HiSave />
-                    &nbsp; Save
-                  </Button>
-                  <Button
-                    onClick={() => setIsUpdateModalOpen(true)}
-                    color="failure"
-                  >
-                    <HiOutlineXCircle />
-                    &nbsp; Delete
+              <form className="admin-editor record-editor" onSubmit={(event) => { event.preventDefault(); handleSubmit(); }}>
+                <RecordSection title="Follow-up status">
+                  <StatusSwitch checked={formData.status} label="Lead status" onLabel="Pending" offLabel="Called" onChange={handleToggleChange} />
+                </RecordSection>
+                <div className="record-action-row">
+                  <Button type="submit"><HiSave aria-hidden="true" />&nbsp; Save status</Button>
+                  <Button type="button" color="failure" onClick={() => setIsUpdateModalOpen(true)}>
+                    <HiOutlineXCircle aria-hidden="true" />&nbsp; Delete lead
                   </Button>
                 </div>
               </form>
             ) : (
-              <Card className="bg-slate-50">
-                <div className="mr-4 ml-4 mb-4 mt-4">
-                  <dl className="divide-y divide-gray-200">
-                    <div className="py-4">
-                      <dt className="text-sm font-medium text-gray-500">
-                        First Name
-                      </dt>
-                      <dd className="mt-1 text-sm text-gray-900">
-                        {customerLeadUpdate.firstName}
-                      </dd>
-                    </div>
-                    <div className="py-4">
-                      <dt className="text-sm font-medium text-gray-500">
-                        Last Name
-                      </dt>
-                      <dd className="mt-1 text-sm text-gray-900">
-                        {customerLeadUpdate.lastName}
-                      </dd>
-                    </div>
-                    <div className="py-4">
-                      <dt className="text-sm font-medium text-gray-500">
-                        Address
-                      </dt>
-                      <dd className="mt-1 text-sm text-gray-900">
-                        {customerLeadUpdate.address}
-                      </dd>
-                    </div>
-                    <div className="py-4">
-                      <dt className="text-sm font-medium text-gray-500">
-                        Phone Number
-                      </dt>
-                      <dd className="mt-1 text-sm text-gray-900">
-                        {customerLeadUpdate.phonenumber}
-                      </dd>
-                    </div>
-                    <div className="py-4">
-                      <dt className="text-sm font-medium text-gray-500">
-                        Email
-                      </dt>
-                      <dd className="mt-1 text-sm text-gray-900">
-                        {customerLeadUpdate.email}
-                      </dd>
-                    </div>
-                    <div className="py-4">
-                      <dt className="text-sm font-medium text-gray-500">
-                        Property
-                      </dt>
-                      <dd className="mt-1 text-sm text-gray-900">
-                        {customerLeadUpdate.property}
-                      </dd>
-                    </div>
-                    <div className="py-4">
-                      <dt className="text-sm font-medium text-gray-500">
-                        Category
-                      </dt>
-                      <dd className="mt-1 text-sm text-gray-900">
-                        {customerLeadUpdate.category}
-                      </dd>
-                    </div>
-                    <div className="py-4">
-                      <dt className="text-sm font-medium text-gray-500">
-                        Agent
-                      </dt>
-                      <dd className="mt-1 text-sm text-gray-900">
-                        {customerLeadUpdate.agent}
-                      </dd>
-                    </div>
-                    <div className="py-4">
-                      <dt className="text-sm font-medium text-gray-500">
-                        Query Message
-                      </dt>
-                      <dd className="mt-1 text-sm text-gray-900">
-                        {customerLeadUpdate.queryMessage}
-                      </dd>
-                    </div>
-                    <div className="py-4">
-                      <dt className="text-sm font-medium text-gray-500">
-                        Status
-                      </dt>
-                      <dd className="mt-1 text-sm text-gray-900">
-                        {customerLeadUpdate.status ? "Active" : "Inactive"}
-                      </dd>
-                    </div>
-                  </dl>
-                </div>
-              </Card>
+              <div className="record-sections">
+                <RecordSection title="Contact information">
+                  <RecordFacts items={[
+                    ["Address", customerLeadUpdate.address], ["Phone", customerLeadUpdate.phonenumber], ["Email", customerLeadUpdate.email],
+                  ]} />
+                </RecordSection>
+                <RecordSection title="Property inquiry">
+                  <RecordFacts items={[
+                    ["Property", customerLeadUpdate.property], ["Category", customerLeadUpdate.category],
+                    ["Agent", customerLeadUpdate.agent],
+                    ["Follow-up status", <RecordStatus key="follow-up" active={customerLeadUpdate.status} onLabel="Pending" offLabel="Called" />],
+                    ["Message", customerLeadUpdate.queryMessgae || customerLeadUpdate.queryMessage],
+                  ]} />
+                </RecordSection>
+              </div>
             )}
           </div>
         </div>
