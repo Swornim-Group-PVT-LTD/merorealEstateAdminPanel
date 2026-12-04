@@ -98,7 +98,7 @@ export default function CarouselImage() {
     const data = new FormData();
     for (const [index, { id, ...fields }] of slides.entries()) {
       for (const [key, value] of Object.entries(fields)) {
-        data.append(`caruoselDetailsVM[${index}].${key}`, value);
+        data.append(`caruoselDetailsVM[${index}][${key}]`, value);
       }
     }
 

@@ -92,7 +92,7 @@ const UpdateProduct = ({ params }) => {
 
         setCurrentImages(
           data.images.map((img) => ({
-            id: img.id,
+            id: img.imageId,
             filePath: img.filePath.replace("~", ""),
           }))
         );
@@ -270,16 +270,21 @@ const UpdateProduct = ({ params }) => {
   const handleSubmit = async (event) => {
     const formDataToSend = new FormData();
     Object.entries(formData).forEach(([key, value]) => {
-      if (key === "NewThumbnailImg" && value) {
-        formDataToSend.append(key, value);
-      } else if (key === "NewImgFile") {
-        value.forEach((file) => formDataToSend.append(key, file));
-      } else if (key === "ImagesToDelete") {
-        value.forEach((id) => formDataToSend.append("ImagesToDelete", id));
-      } else {
+      if (key === "NewImgFile") {
+        value.forEach((file, index) => formDataToSend.append(`NewImgFile[${index}]`, file));
+      } else if (key !== "Images" && key !== "ImagesToDelete" && value != null) {
         formDataToSend.append(key, value);
       }
     });
+
+    if (formData.ImagesToDelete.length) {
+      if (currentImages.length) {
+        currentImages.forEach(({ id }, index) => formDataToSend.append(`Images[${index}][ImageId]`, id));
+      } else {
+        // Multipart requests need an entry to distinguish removing every image from keeping them.
+        formDataToSend.append("Images[0][ImageId]", "");
+      }
+    }
 
     try {
       const response = await apiFetch(`${BASE_URL}/Product/UpdateProductDes`, {

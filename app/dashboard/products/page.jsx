@@ -121,11 +121,15 @@ export default function ProductPage() {
     };
   }
 
+  const availableSubcategories = subcategories.filter((item) =>
+    (item.categoryID ?? item.categoryId) === fields.CategoryId
+  );
+
   async function handleSubmit(event) {
     event.preventDefault();
     if (pending || loading || lookupFailed) return;
-    if (!/^\d{3}$/.test(fields.ProductCode)) {
-      setError("A three-digit property code could not be assigned.");
+    if (!/^\d{3,}$/.test(fields.ProductCode)) {
+      setError("A property code could not be assigned.");
       return;
     }
     if (!photos.length) {
@@ -148,7 +152,7 @@ export default function ProductPage() {
       const data = new FormData();
       for (const [key, value] of Object.entries(fields)) data.append(key, value);
       if (cover) data.append("ThumbnailImg", cover);
-      photos.forEach(({ file }) => data.append("ProductFiles.ImgFile", file));
+      photos.forEach(({ file }, index) => data.append(`ProductFiles[ImgFile][${index}]`, file));
 
       const response = await apiFetch(`${BASE_URL}/Product/CreateProduct`, { method: "POST", body: data });
       if (!response.ok) {
@@ -183,15 +187,18 @@ export default function ProductPage() {
                 <label>Listing code<input {...bind("ProductCode")} placeholder={loading ? "Loading…" : "Unavailable"} readOnly /></label>
                 <label>Price<input {...bind("Price")} inputMode="decimal" placeholder="Enter price" /></label>
                 <label>Category <span aria-hidden="true">*</span>
-                  <select {...bind("CategoryId")} required>
+                  <select {...bind("CategoryId")} required onChange={(event) => {
+                    const categoryId = event.target.value;
+                    setFields((previous) => ({ ...previous, CategoryId: categoryId, SubCategoryId: "" }));
+                  }}>
                     <option value="">Select category</option>
                     {categories.map((item) => <option key={item.id} value={item.id}>{item.categoryTitle}</option>)}
                   </select>
                 </label>
-                <label>Subcategory <span aria-hidden="true">*</span>
-                  <select {...bind("SubCategoryId")} required>
+                <label>Subcategory
+                  <select {...bind("SubCategoryId")} disabled={!availableSubcategories.length} required={availableSubcategories.length > 0}>
                     <option value="">Select subcategory</option>
-                    {subcategories.map((item) => <option key={item.id} value={item.id}>{item.categoryTitle}</option>)}
+                    {availableSubcategories.map((item) => <option key={item.id} value={item.id}>{item.subCategoryTitle}</option>)}
                   </select>
                 </label>
                 <label className={styles.wide}>Property status <span aria-hidden="true">*</span>
@@ -227,7 +234,7 @@ export default function ProductPage() {
                 <p>Shown as the listing thumbnail.</p>
                 {cover && <div className={styles.cover}><PhotoPreview file={cover} onRemove={() => setCover(null)} /></div>}
                 <label className={styles.upload}>
-                  <input id="ThumbnailImg" type="file" accept="image/*" onChange={(event) => {
+                  <input id="ThumbnailImg" type="file" accept="image/jpeg,image/png" onChange={(event) => {
                     const [file] = event.target.files;
                     if (file) setCover(file);
                     event.target.value = "";
@@ -241,7 +248,7 @@ export default function ProductPage() {
                 <h3>Gallery photos <span aria-hidden="true">*</span></h3>
                 <p>Add at least one photo. You can select multiple files.</p>
                 <label className={styles.upload}>
-                  <input id="ProductFiles" type="file" accept="image/*" multiple onChange={(event) => {
+                  <input id="ProductFiles" type="file" accept="image/jpeg,image/png" multiple onChange={(event) => {
                     const selection = Array.from(event.target.files, (file) => ({ file, id: nextPhotoId.current++ }));
                     setPhotos((previous) => [...previous, ...selection]);
                     event.target.value = "";
@@ -272,7 +279,7 @@ export default function ProductPage() {
           <div className={styles.buttons}>
             <Link href="/dashboard/products/productList">Cancel</Link>
             <button type="submit" className="primary-action" disabled={loading || pending || lookupFailed}>
-              <MdCheck aria-hidden="true" /> {pending ? "Saving…" : "Save property"}
+              <MdCheck aria-hidden="true" /> {pending ? "Publishing…" : "Publish property"}
             </button>
           </div>
         </footer>
