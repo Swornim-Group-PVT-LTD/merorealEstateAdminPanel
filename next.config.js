@@ -4,7 +4,7 @@ const nextConfig = {
     remotePatterns: [
       {
         protocol: "https",
-        hostname: "realestate.swornimgroup.com.np",
+        hostname: "merorealestateapi.swornimgroup.com.np",
         pathname: "/**",
       },
     ],
