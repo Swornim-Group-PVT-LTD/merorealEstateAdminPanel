@@ -6,7 +6,6 @@ import {
   Label,
   Button,
   ToggleSwitch,
-  Modal,
   TextInput,
   Spinner,
   Card,
@@ -20,6 +19,7 @@ import Link from "next/link";
 import BASE_URL from "../../../../urlConfig/urlConfig";
 import SERVER_URL from "../../../../urlConfig/serverUrl";
 import { Breadcrumb } from "flowbite-react";
+import SlideConfirmation from "../../slide-confirmation";
 
 const UpdateCarouselImage = ({ params }) => {
   const router = useRouter();
@@ -355,56 +355,23 @@ const UpdateCarouselImage = ({ params }) => {
       </div>
 
       <ToastContainer />
-      <Modal show={isModalOpen} onClose={() => setIsModalOpen(false)}>
-        <Modal.Header>Delete Confirmation</Modal.Header>
-        <Modal.Body>
-          <p>Are you sure you want to delete this Image?</p>
-        </Modal.Body>
-        <Modal.Footer>
-          <Button
-            onClick={() => setIsModalOpen(false)}
-            className="bg-gray-300 text-gray-800"
-          >
-            Cancel
-          </Button>
-          <Button
-            onClick={() => {
-              setIsModalOpen(false);
-              handleDelete();
-            }}
-            className="bg-red-600 text-white"
-          >
-            Confirm
-          </Button>
-        </Modal.Footer>
-      </Modal>
-
-      <Modal
-        show={isUpdateModalOpen}
-        onClose={() => setIsUpdateModalOpen(false)}
-      >
-        <Modal.Header>Update Confirmation</Modal.Header>
-        <Modal.Body>
-          <p>Are you sure you want to update?</p>
-        </Modal.Body>
-        <Modal.Footer>
-          <Button
-            onClick={() => {
-              setIsUpdateModalOpen(false);
-              handleSubmit();
-            }}
-            className="text-white"
-          >
-            Yes
-          </Button>
-          <Button
-            className="bg-red-600 text-gray-50"
-            onClick={() => setIsUpdateModalOpen(false)}
-          >
-            Cancel
-          </Button>
-        </Modal.Footer>
-      </Modal>
+      <SlideConfirmation
+        action={isModalOpen ? "delete" : isUpdateModalOpen ? "save" : null}
+        slideTitle={formData.caruoselTitle || formData.imageName || "Untitled slide"}
+        onCancel={() => {
+          setIsModalOpen(false);
+          setIsUpdateModalOpen(false);
+        }}
+        onConfirm={() => {
+          if (isModalOpen) {
+            setIsModalOpen(false);
+            handleDelete();
+          } else {
+            setIsUpdateModalOpen(false);
+            handleSubmit();
+          }
+        }}
+      />
     </div>
   );
 };

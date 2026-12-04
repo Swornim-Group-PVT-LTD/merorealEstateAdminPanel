@@ -1,5 +1,5 @@
 import { useEffect, useState, forwardRef, useImperativeHandle, useContext } from "react";
-import { Modal, Spinner, Button } from "flowbite-react";
+import { Modal, Spinner } from "flowbite-react";
 import { MdOutlineImage, MdOutlineEdit, MdOutlineVisibility, MdOutlineDelete } from "react-icons/md";
 import Image from "next/image";
 import Link from "next/link";
@@ -9,6 +9,7 @@ import SERVER_URL from "../../../urlConfig/serverUrl";
 import Table, { Pagination } from "@/app/ui-component/dashboard/table/table";
 import { SearchContext } from "../../SearchContext";
 import styles from "../carousel.module.css";
+import SlideConfirmation from "../slide-confirmation";
 
 const listUrl = `${BASE_URL}/Caruosel/CaruoselList`;
 const updateUrl = `${BASE_URL}/Caruosel/CaruoselInfoUpdate`;
@@ -253,21 +254,14 @@ const ImageDetailsList = forwardRef(function ImageDetailsList({ view = "gallery"
         </Modal.Body>
       </Modal>
 
-      <Modal show={Boolean(change)} onClose={() => { if (!updating) setChange(null); }}>
-        <Modal.Header>{deleting ? "Delete slide?" : change?.slide.status === true ? "Deactivate slide?" : "Activate slide?"}</Modal.Header>
-        <Modal.Body>
-          <p>{deleting
-            ? `“${change?.slide.caruoselTitle || "Untitled slide"}” will be removed from the carousel and the slide list.`
-            : change?.slide.status === true ? "This slide will be hidden from the carousel." : "This slide will be visible in the carousel."}</p>
-          {changeError && <p className={styles.error} role="alert">{deleting ? "The slide could not be deleted. Try again." : "Status could not be updated. Try again."}</p>}
-        </Modal.Body>
-        <Modal.Footer>
-          <Button color={deleting ? "failure" : "info"} disabled={updating} onClick={confirmChange}>
-            {updating ? "Saving…" : deleting ? "Delete slide" : "Confirm"}
-          </Button>
-          <Button color="gray" disabled={updating} onClick={() => setChange(null)}>Cancel</Button>
-        </Modal.Footer>
-      </Modal>
+      <SlideConfirmation
+        action={change && (deleting ? "delete" : change.slide.status === true ? "deactivate" : "activate")}
+        slideTitle={change && (change.slide.caruoselTitle || change.slide.imageName || "Untitled slide")}
+        busy={updating}
+        error={changeError && (deleting ? "The slide could not be deleted. Try again." : "Status could not be updated. Try again.")}
+        onCancel={() => setChange(null)}
+        onConfirm={confirmChange}
+      />
     </section>
   );
 });
