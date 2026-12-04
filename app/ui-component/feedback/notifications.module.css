@@ -1,0 +1,26 @@
+.stack:global(.Toastify__toast-container) {
+  --toastify-toast-width: 360px;
+  --toastify-z-index: 80;
+  font-family: inherit;
+}
+.toast:global(.Toastify__toast) {
+  gap: 10px;
+  min-height: 62px;
+  padding: 13px 36px 13px 13px;
+  border: 1px solid #d6e5dd;
+  border-radius: 14px;
+  background: #fff;
+  color: #173932;
+  font-size: .86rem;
+  font-weight: 630;
+  box-shadow: 0 10px 34px rgb(12 43 35 / 16%);
+}
+.toast :global(.Toastify__toast-icon) { width: 32px; margin-inline-end: 0; }
+.icon { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; background: #e3f2fa; color: #145a7b; font-size: 19px; }
+.icon[data-type="success"] { background: #e3f3ea; color: #126549; }
+.icon[data-type="error"] { background: #fbe8eb; color: #a8263a; }
+.icon[data-type="warning"] { background: #fff2db; color: #874c11; }
+.toast :global(.Toastify__close-button) { top: 10px; right: 10px; color: #36574d; opacity: .85; }
+@media (max-width: 480px) {
+  .stack:global(.Toastify__toast-container) { width: calc(100% - 24px); left: 12px; right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); }
+}

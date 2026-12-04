@@ -1,4 +1,5 @@
 "use client";
+import ConfirmationDialog from "@/app/ui-component/feedback/confirmation-dialog";
 import apiFetch from "@/app/urlConfig/apiFetch";
 
 import { useEffect, useState } from "react";
@@ -7,16 +8,14 @@ import {
   Label,
   Button,
   ToggleSwitch,
-  Modal,
   TextInput,
   Card,
   Spinner,
   Breadcrumb,
   BreadcrumbItem,
 } from "flowbite-react";
-import { ToastContainer, toast } from "react-toastify";
+import { toast } from "react-toastify";
 import { HiOutlineXCircle, HiSave, HiPencilAlt, HiHome } from "react-icons/hi";
-import "react-toastify/dist/ReactToastify.css";
 import Image from "next/image";
 import BASE_URL from "../../../../urlConfig/urlConfig";
 import SERVER_URL from "../../../../urlConfig/serverUrl";
@@ -59,7 +58,7 @@ const UpdateCustomerLead = ({ params }) => {
         }
       } catch (error) {
         console.error("Error:", error);
-        toast.error("Failed to fetch data", { position: "top-left" });
+        toast.error("Failed to fetch data");
       } finally {
         setIsLoading(false);
       }
@@ -90,14 +89,14 @@ const UpdateCustomerLead = ({ params }) => {
       });
 
       if (response.ok) {
-        toast.success("Successfully Deleted", { position: "top-left" });
+        toast.success("Successfully Deleted");
         router.push("/dashboard/customerLead");
       } else {
-        toast.warning("Validation Error", { position: "top-left" });
+        toast.warning("Validation Error");
       }
     } catch (error) {
       console.error("Error:", error);
-      toast.error("Server Error", { position: "top-left" });
+      toast.error("Server Error");
     }
   };
 
@@ -112,13 +111,13 @@ const UpdateCustomerLead = ({ params }) => {
       });
 
       if (response.ok) {
-        toast.success("Successfully Updated", { position: "top-left" });
+        toast.success("Successfully Updated");
       } else {
-        toast.warning("Validation Error", { position: "top-left" });
+        toast.warning("Validation Error");
       }
     } catch (error) {
       console.error("Error:", error);
-      toast.error("Server Error", { position: "top-left" });
+      toast.error("Server Error");
     }
   };
 
@@ -371,23 +370,16 @@ const UpdateCustomerLead = ({ params }) => {
         </div>
       )}
 
-      <Modal
-        show={isUpdateModalOpen}
-        onClose={() => setIsUpdateModalOpen(false)}
-      >
-        <Modal.Header>Delete Customer Lead</Modal.Header>
-        <Modal.Body>
-          <p>Are you sure you want to delete this customer lead?</p>
-        </Modal.Body>
-        <Modal.Footer>
-          <Button onClick={handleDelete} color="failure">
-            Yes, Delete
-          </Button>
-          <Button onClick={() => setIsUpdateModalOpen(false)}>Cancel</Button>
-        </Modal.Footer>
-      </Modal>
+      <ConfirmationDialog
+        open={isUpdateModalOpen}
+        title="Delete customer lead?"
+        description="This customer lead will be removed from the list."
+        label="Delete customer lead"
+        action="delete"
+        onCancel={() => setIsUpdateModalOpen(false)}
+        onConfirm={handleDelete}
+      />
 
-      <ToastContainer />
     </div>
   );
 };

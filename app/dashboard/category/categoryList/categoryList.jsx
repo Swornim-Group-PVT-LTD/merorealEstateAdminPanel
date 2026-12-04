@@ -1,4 +1,6 @@
 "use client";
+import DeleteRowAction from "@/app/ui-component/dashboard/table/delete-row-action";
+import ConfirmationDialog from "@/app/ui-component/feedback/confirmation-dialog";
 import apiFetch from "@/app/urlConfig/apiFetch";
 import React, {
   useState,
@@ -8,9 +10,7 @@ import React, {
   useContext,
 } from "react";
 import {
-  Button,
   Spinner,
-  Modal,
 } from "flowbite-react";
 import { CatalogEmpty, CatalogStatus } from "../catalog-table";
 import styles from "../catalog.module.css";
@@ -19,8 +19,6 @@ import { HiOutlinePencilAlt } from "react-icons/hi";
 import Link from "next/link";
 import BASE_URL from "../../../urlConfig/urlConfig";
 import { SearchContext } from "../../SearchContext";
-import { ToastContainer, toast } from "react-toastify";
-import "react-toastify/dist/ReactToastify.css";
 
 const CategoryList = forwardRef(({}, ref) => {
   const [isLoading, setIsLoading] = useState(true);
@@ -203,13 +201,17 @@ const CategoryList = forwardRef(({}, ref) => {
                   />
                 </Table.Cell>
                 <Table.Cell className={styles.actionColumn}>
-                  <Link
-                    href={`/dashboard/category/updateCatagory/${category.id}`}
-                    className={styles.edit}
-                    aria-label={`Edit ${category.categoryTitle}`}
-                  >
-                    <HiOutlinePencilAlt aria-hidden="true" /> Edit
-                  </Link>
+                  <div className="admin-table-actions">
+                    <Link
+                      href={`/dashboard/category/updateCatagory/${category.id}`}
+                      className={styles.edit}
+                      aria-label={`Edit ${category.categoryTitle}`}
+                    >
+                      <HiOutlinePencilAlt aria-hidden="true" /> Edit
+                    </Link>
+                    <DeleteRowAction entity="category" id={category.id} name={category.categoryTitle}
+                      onDeleted={(id) => setUserData((records) => records.filter((item) => item.id !== id))} />
+                  </div>
                 </Table.Cell>
               </Table.Row>
             ))
@@ -231,21 +233,14 @@ const CategoryList = forwardRef(({}, ref) => {
           <Pagination currentPage={visiblePage} totalPages={totalPages} onPageChange={setCurrentPage} showIcons />
         </div>
       )}
-      <Modal show={openModal} onClose={() => setOpenModal(false)}>
-        <Modal.Header>Update Confirmation</Modal.Header>
-        <Modal.Body>Are you sure you want to change the status?</Modal.Body>
-        <Modal.Footer>
-          <Button onClick={confirmStatusChange} className="text-white">
-            Yes
-          </Button>
-          <Button
-            className="bg-red-600 text-gray-50"
-            onClick={() => setOpenModal(false)}
-          >
-            Cancel
-          </Button>
-        </Modal.Footer>
-      </Modal>
+      <ConfirmationDialog
+        open={openModal}
+        title="Change category status?"
+        description="This will update whether the category is active."
+        label="Change status"
+        onCancel={() => setOpenModal(false)}
+        onConfirm={confirmStatusChange}
+      />
     </div>
   );
 });

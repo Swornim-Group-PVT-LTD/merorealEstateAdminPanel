@@ -1,5 +1,6 @@
+import Dialog from "@/app/ui-component/feedback/dialog";
 import { useEffect, useState, forwardRef, useImperativeHandle, useContext } from "react";
-import { Modal, Spinner } from "flowbite-react";
+import { Spinner } from "flowbite-react";
 import { MdOutlineImage, MdOutlineEdit, MdOutlineVisibility, MdOutlineDelete } from "react-icons/md";
 import Image from "next/image";
 import Link from "next/link";
@@ -247,12 +248,12 @@ const ImageDetailsList = forwardRef(function ImageDetailsList({ view = "gallery"
 
       {totalPages > 1 && <div className={styles.pagination}><Pagination currentPage={visiblePage} totalPages={totalPages} onPageChange={setPage} showIcons /></div>}
 
-      <Modal show={Boolean(preview)} onClose={() => setPreview(null)} size="3xl">
-        <Modal.Header>{preview?.caruoselTitle || "Slide preview"}</Modal.Header>
-        <Modal.Body>
+      <Dialog show={Boolean(preview)} onClose={() => setPreview(null)} size="3xl">
+        <Dialog.Header>{preview?.caruoselTitle || "Slide preview"}</Dialog.Header>
+        <Dialog.Body>
           {preview && <div className={styles.largePreview}><SlideImage slide={preview} large /></div>}
-        </Modal.Body>
-      </Modal>
+        </Dialog.Body>
+      </Dialog>
 
       <SlideConfirmation
         action={change && (deleting ? "delete" : change.slide.status === true ? "deactivate" : "activate")}

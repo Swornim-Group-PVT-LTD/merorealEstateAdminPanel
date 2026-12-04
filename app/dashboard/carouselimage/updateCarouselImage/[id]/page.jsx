@@ -10,10 +10,9 @@ import {
   Spinner,
   Card,
 } from "flowbite-react";
-import { ToastContainer, toast } from "react-toastify";
+import { toast } from "react-toastify";
 import { HiOutlineXCircle, HiSave, HiHome, HiPencilAlt } from "react-icons/hi";
 import { MdCancel } from "react-icons/md";
-import "react-toastify/dist/ReactToastify.css";
 import Image from "next/image";
 import Link from "next/link";
 import BASE_URL from "../../../../urlConfig/urlConfig";
@@ -116,21 +115,17 @@ const UpdateCarouselImage = ({ params }) => {
 
       if (response.ok) {
         toast.success("Successfully Deleted", {
-          position: "top-left",
+
           autoClose: 3000,
         });
         router.push("/dashboard/carouselimage");
       } else {
         const errorMessage = await response.text();
-        toast.warning("Validation Error", {
-          position: "top-left",
-        });
+        toast.warning("Validation Error");
         console.error(`Failed to delete data: ${errorMessage}`);
       }
     } catch (error) {
-      toast.error("Server Error", {
-        position: "top-left",
-      });
+      toast.error("Server Error");
       console.error("Error:", error);
     }
   };
@@ -147,21 +142,17 @@ const UpdateCarouselImage = ({ params }) => {
 
       if (response.ok) {
         toast.success("Successfully Updated", {
-          position: "top-left",
+
           autoClose: 3000,
         });
         setEditMode(false);
       } else {
         const errorMessage = await response.text();
-        toast.warning("Validation Error", {
-          position: "top-left",
-        });
+        toast.warning("Validation Error");
         console.error(`Failed to update data: ${errorMessage}`);
       }
     } catch (error) {
-      toast.error("Server Error", {
-        position: "top-left",
-      });
+      toast.error("Server Error");
       console.error("Error:", error);
     }
   };
@@ -354,7 +345,6 @@ const UpdateCarouselImage = ({ params }) => {
         )}
       </div>
 
-      <ToastContainer />
       <SlideConfirmation
         action={isModalOpen ? "delete" : isUpdateModalOpen ? "save" : null}
         slideTitle={formData.caruoselTitle || formData.imageName || "Untitled slide"}

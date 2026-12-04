@@ -1,10 +1,12 @@
 "use client";
+import DeleteRowAction from "@/app/ui-component/dashboard/table/delete-row-action";
+import Dialog from "@/app/ui-component/feedback/dialog";
+import ConfirmationDialog from "@/app/ui-component/feedback/confirmation-dialog";
 import apiFetch from "@/app/urlConfig/apiFetch";
 import React, { useState, useEffect, useContext } from "react";
 import {
   Button,
   Badge,
-  Modal,
   Breadcrumb,
   Tooltip,
   ToggleSwitch,
@@ -307,6 +309,8 @@ const AgentLists = () => {
                       >
                         <HiOutlinePencilAlt aria-hidden="true" />
                       </Link>
+                      <DeleteRowAction entity="agent" id={agent.id} name={agent.agentName}
+                        onDeleted={(id) => setAgentListData((records) => records.filter((item) => item.id !== id))} />
                     </div>
                   </Table.Cell>
                 </Table.Row>
@@ -329,80 +333,63 @@ const AgentLists = () => {
           showIcons
         />
       </div>
-      <Modal show={isModalOpen} onClose={handleCloseModal}>
-        {selectedRow && (
-          <div className="modal-content">
-            <div className="modal-header">
-              <button className="close-btn" onClick={handleCloseModal}>
-                &times;
-              </button>
-            </div>
-            <div className="modal-body">
-              <h2 className="modal-title ml-4">Details</h2>
-              <hr className="mt-4" />
-              <div>
-                <Table label="Agent details">
-                  <Table.Body>
-                    <Table.Row>
-                      <Table.Cell>
-                        <strong>Full name:</strong>
-                      </Table.Cell>
-                      <Table.Cell>{selectedRow.agentName}</Table.Cell>
-                    </Table.Row>
+      <Dialog show={isModalOpen} onClose={handleCloseModal}>
+        <Dialog.Header>{selectedRow?.agentName || "Agent details"}</Dialog.Header>
+        <Dialog.Body>
+          {selectedRow && (
+          <Table label="Agent details">
+            <Table.Body>
+              <Table.Row>
+                <Table.Cell>
+                  <strong>Full name:</strong>
+                </Table.Cell>
+                <Table.Cell>{selectedRow.agentName}</Table.Cell>
+              </Table.Row>
 
-                    <Table.Row>
-                      <Table.Cell>
-                        <strong>Designation:</strong>
-                      </Table.Cell>
-                      <Table.Cell>{selectedRow.designation}</Table.Cell>
-                    </Table.Row>
-                    <Table.Row>
-                      <Table.Cell>
-                        <strong>Email Address:</strong>
-                      </Table.Cell>
-                      <Table.Cell>{selectedRow.email}</Table.Cell>
-                    </Table.Row>
-                    <Table.Row>
-                      <Table.Cell>
-                        <strong>Phone Number:</strong>
-                      </Table.Cell>
-                      <Table.Cell>{selectedRow.contact}</Table.Cell>
-                    </Table.Row>
-                    <Table.Row>
-                      <Table.Cell>
-                        <strong>Status:</strong>
-                      </Table.Cell>
-                      <Table.Cell>
-                        {selectedRow.isActive ? (
-                          <Badge color="success">Active</Badge>
-                        ) : (
-                          <Badge color="failure">Inactive</Badge>
-                        )}
-                      </Table.Cell>
-                    </Table.Row>
-                  </Table.Body>
-                </Table>
-              </div>
-            </div>
-          </div>
-        )}
-      </Modal>
+              <Table.Row>
+                <Table.Cell>
+                  <strong>Designation:</strong>
+                </Table.Cell>
+                <Table.Cell>{selectedRow.designation}</Table.Cell>
+              </Table.Row>
+              <Table.Row>
+                <Table.Cell>
+                  <strong>Email Address:</strong>
+                </Table.Cell>
+                <Table.Cell>{selectedRow.email}</Table.Cell>
+              </Table.Row>
+              <Table.Row>
+                <Table.Cell>
+                  <strong>Phone Number:</strong>
+                </Table.Cell>
+                <Table.Cell>{selectedRow.contact}</Table.Cell>
+              </Table.Row>
+              <Table.Row>
+                <Table.Cell>
+                  <strong>Status:</strong>
+                </Table.Cell>
+                <Table.Cell>
+                  {selectedRow.isActive ? (
+                    <Badge color="success">Active</Badge>
+                  ) : (
+                    <Badge color="failure">Inactive</Badge>
+                  )}
+                </Table.Cell>
+              </Table.Row>
+            </Table.Body>
+          </Table>
+          )}
+        </Dialog.Body>
+      </Dialog>
 
-      <Modal show={openModalConfirmation} onClose={() => setOpenModal(false)}>
-        <Modal.Header>Update Confirmation</Modal.Header>
-        <Modal.Body>Are you sure you want to change the status?</Modal.Body>
-        <Modal.Footer>
-          <Button onClick={confirmStatusChange} className="text-white">
-            Yes
-          </Button>
-          <Button
-            className="bg-red-600 text-gray-50"
-            onClick={() => setOpenModal(false)}
-          >
-            Cancel
-          </Button>
-        </Modal.Footer>
-      </Modal>
+      <ConfirmationDialog
+        open={openModalConfirmation}
+        title="Change agent status?"
+        description="This will update whether the agent is active."
+        label="Change status"
+        onCancel={() => setOpenModal(false)}
+        onConfirm={confirmStatusChange}
+      />
     </div>
   );
 };

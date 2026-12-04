@@ -29,3 +29,5 @@
 .cancel:disabled, .confirm:disabled { opacity: .6; cursor: wait; }
 :is(.close, .cancel, .confirm):focus-visible { outline: 2px solid #147751; outline-offset: 2px; }
 .error { margin: 12px 0 0; padding: 8px 10px; border-radius: 8px; background: #fbecef; color: #962b3b; font-size: .82rem; }
+
+.overlay { background: rgb(8 29 26 / 56%); }

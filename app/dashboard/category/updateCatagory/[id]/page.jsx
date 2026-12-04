@@ -1,9 +1,9 @@
 "use client";
 
+import ConfirmationDialog from "@/app/ui-component/feedback/confirmation-dialog";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Button, Modal } from "flowbite-react";
 import { MdArrowBack, MdCheck, MdOutlineDelete, MdOutlineEdit, MdOutlineImage, MdOutlinePhotoCamera } from "react-icons/md";
 import apiFetch from "@/app/urlConfig/apiFetch";
 import BASE_URL from "../../../../urlConfig/urlConfig";
@@ -219,19 +219,18 @@ export default function UpdateCategory({ params: { id } }) {
         </form>
       ) : !loadFailed && <p role="status" className={styles.panel}>Loading category…</p>}
 
-      <Modal show={Boolean(confirmation)} onClose={() => { if (!pending) setConfirmation(null); }}>
-        <Modal.Header>{deleting ? "Delete category?" : "Save changes?"}</Modal.Header>
-        <Modal.Body>
-          <p>{deleting ? `“${category?.categoryTitle}” will be removed from the category list.` : "Apply these changes to the category?"}</p>
-          {mutationError && <p className={styles.error} role="alert">{mutationError}</p>}
-        </Modal.Body>
-        <Modal.Footer>
-          <Button color={deleting ? "failure" : "info"} disabled={pending} onClick={confirm}>
-            {pending ? "Working…" : deleting ? "Delete category" : "Save changes"}
-          </Button>
-          <Button color="gray" disabled={pending} onClick={() => setConfirmation(null)}>Cancel</Button>
-        </Modal.Footer>
-      </Modal>
+      <ConfirmationDialog
+        open={Boolean(confirmation)}
+        title={deleting ? "Delete category?" : "Save changes?"}
+        subject={category?.categoryTitle}
+        description={deleting ? "This category will be removed from the category list." : "Apply these changes to the category?"}
+        label={deleting ? "Delete category" : "Save changes"}
+        action={deleting ? "delete" : "save"}
+        busy={pending}
+        error={mutationError}
+        onCancel={() => setConfirmation(null)}
+        onConfirm={confirm}
+      />
     </div>
   );
 }
