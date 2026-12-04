@@ -8,7 +8,6 @@ import apiFetch from "@/app/urlConfig/apiFetch";
 import React, { useState, useEffect, useContext } from "react";
 import {
   Button,
-  Badge,
   Breadcrumb,
   Tooltip,
 } from "flowbite-react";
@@ -261,15 +260,7 @@ const AgentLists = () => {
                   <Table.Cell>{highlightText(agent.email)}</Table.Cell>
                   <Table.Cell>{highlightText(agent.contact)}</Table.Cell>
                   <Table.Cell>
-                    {agent.isActive ? (
-                      <Badge color="success" style={{ width: "fit-content" }}>
-                        Active
-                      </Badge>
-                    ) : (
-                      <Badge color="failure" style={{ width: "fit-content" }}>
-                        Inactive
-                      </Badge>
-                    )}
+                    <RecordStatus active={agent.isActive} />
                   </Table.Cell>
                   <Table.Cell>
                     <StatusSwitch

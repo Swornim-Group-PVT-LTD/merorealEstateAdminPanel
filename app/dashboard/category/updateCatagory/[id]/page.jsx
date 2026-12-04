@@ -1,5 +1,6 @@
 "use client";
 
+import { RecordStatus } from "@/app/ui-component/dashboard/record-details";
 import ConfirmationDialog from "@/app/ui-component/feedback/confirmation-dialog";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
@@ -199,9 +200,7 @@ export default function UpdateCategory({ params: { id } }) {
                 <dl className={styles.details}>
                   <div><dt>Name</dt><dd>{category.categoryTitle || "—"}</dd></div>
                   <div><dt>Code</dt><dd><span className={styles.code}>{category.categoryCode || "—"}</span></dd></div>
-                  <div><dt>Status</dt><dd><span className={styles.badge} data-active={category.status === true}>
-                    {category.status === true ? "Active" : "Inactive"}
-                  </span></dd></div>
+                  <div><dt>Status</dt><dd><RecordStatus active={category.status} /></dd></div>
                 </dl>
               )}
             </section>

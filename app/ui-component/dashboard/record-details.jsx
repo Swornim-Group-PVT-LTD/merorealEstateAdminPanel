@@ -38,8 +38,11 @@ export function RecordFacts({ items }) {
   );
 }
 
-export function RecordStatus({ active, onLabel = "Active", offLabel = "Inactive" }) {
-  return <span className={styles.status} data-active={Boolean(active)}>{active ? onLabel : offLabel}</span>;
+export function RecordStatus({ active, onLabel = "Active", offLabel = "Inactive", followUp = false }) {
+  const checked = active === true;
+  return <span className={styles.status} data-active={checked} data-follow-up={followUp || undefined}>
+    {checked ? onLabel : offLabel}
+  </span>;
 }
 
 export function RecordPhoto({ path, portrait = false, wide = false, alt }) {

@@ -150,7 +150,7 @@ const UpdateCustomerLead = ({ params }) => {
             {isEditable ? (
               <form className="admin-editor record-editor" onSubmit={(event) => { event.preventDefault(); handleSubmit(); }}>
                 <RecordSection title="Follow-up status">
-                  <StatusSwitch checked={formData.status} label="Lead status" onLabel="Pending" offLabel="Called" onChange={handleToggleChange} />
+                  <StatusSwitch checked={formData.status} label="Lead status" followUp onLabel="Pending" offLabel="Called" onChange={handleToggleChange} />
                 </RecordSection>
                 <div className="record-action-row">
                   <Button type="submit"><HiSave aria-hidden="true" />&nbsp; Save status</Button>
@@ -170,7 +170,7 @@ const UpdateCustomerLead = ({ params }) => {
                   <RecordFacts items={[
                     ["Property", customerLeadUpdate.property], ["Category", customerLeadUpdate.category],
                     ["Agent", customerLeadUpdate.agent],
-                    ["Follow-up status", <RecordStatus key="follow-up" active={customerLeadUpdate.status} onLabel="Pending" offLabel="Called" />],
+                    ["Follow-up status", <RecordStatus key="follow-up" active={customerLeadUpdate.status} followUp onLabel="Pending" offLabel="Called" />],
                     ["Message", customerLeadUpdate.queryMessgae || customerLeadUpdate.queryMessage],
                   ]} />
                 </RecordSection>

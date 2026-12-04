@@ -1,4 +1,5 @@
 "use client";
+import { RecordStatus } from "@/app/ui-component/dashboard/record-details";
 import DeleteRowAction from "@/app/ui-component/dashboard/table/delete-row-action";
 import apiFetch from "@/app/urlConfig/apiFetch";
 import React, { useState, useEffect, useContext } from "react";
@@ -230,15 +231,7 @@ const ProductLists = () => {
                       </Badge>
                     </Table.Cell>
                     <Table.Cell>
-                      {product.isActive ? (
-                        <Badge color="success" style={{ width: "fit-content" }}>
-                          {highlightText("Active")}
-                        </Badge>
-                      ) : (
-                        <Badge color="failure" style={{ width: "fit-content" }}>
-                          {highlightText("Inactive")}
-                        </Badge>
-                      )}
+                      <RecordStatus active={product.isActive} />
                     </Table.Cell>
                     <Table.Cell>
                       <div className="admin-table-actions">

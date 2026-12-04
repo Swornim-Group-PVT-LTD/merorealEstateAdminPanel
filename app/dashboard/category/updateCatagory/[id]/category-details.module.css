@@ -52,8 +52,6 @@
 .details dt { color: var(--muted); font-size: .87rem; }
 .details dd { font-size: .92rem; font-weight: 690; text-align: right; overflow-wrap: anywhere; }
 .code { border-radius: 6px; background: #edf1f3; padding: 4px 7px; font: .84rem ui-monospace, monospace; }
-.badge { padding: 4px 8px; border-radius: 999px; color: #4d5e66; background: #edf1f3; font-size: .8rem; }
-.badge[data-active="true"] { background: #e3f3eb; color: var(--green); }
 .fields { display: grid; gap: 12px; font-size: .86rem; font-weight: 650; }
 .fields input { display: block; width: 100%; min-height: 40px; margin-top: 5px; padding: 8px 10px; border: 1px solid #ccdcd6; border-radius: 8px; background: #f8fbfa; font-weight: 400; }
 .footer, .notice { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }

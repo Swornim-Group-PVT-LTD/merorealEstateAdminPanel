@@ -1,9 +1,9 @@
 "use client";
+import { RecordStatus } from "@/app/ui-component/dashboard/record-details";
 import DeleteRowAction from "@/app/ui-component/dashboard/table/delete-row-action";
 import apiFetch from "@/app/urlConfig/apiFetch";
 import React, { useState, useEffect, useContext } from "react";
 import {
-  Badge,
   Spinner,
   Breadcrumb,
 } from "flowbite-react";
@@ -195,21 +195,7 @@ const CustomerLeads = () => {
                             {highlightText(leadList.property)}
                           </Table.Cell>
                           <Table.Cell>
-                            {leadList.isActive ? (
-                              <Badge
-                                color="warning"
-                                style={{ width: "fit-content" }}
-                              >
-                                {highlightText("Pending")}
-                              </Badge>
-                            ) : (
-                              <Badge
-                                color="success"
-                                style={{ width: "fit-content" }}
-                              >
-                                {highlightText("Called")}
-                              </Badge>
-                            )}
+                            <RecordStatus active={leadList.isActive} followUp onLabel="Pending" offLabel="Called" />
                           </Table.Cell>
                           <Table.Cell>
                             <div className="admin-table-actions">
