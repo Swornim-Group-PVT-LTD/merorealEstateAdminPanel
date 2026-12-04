@@ -1,0 +1,88 @@
+.container {
+  background-color: #059669;
+  padding: 20px;
+  border-radius: 10px;
+  display: flex;
+  gap: 20px;
+  cursor: pointer;
+  width: 100%;
+  color: #fff;
+}
+.container2 {
+  background-color: #fbbf24;
+  padding: 20px;
+  border-radius: 10px;
+  display: flex;
+  gap: 20px;
+  cursor: pointer;
+  width: 100%;
+  color: #fff;
+}
+.container3 {
+  background-color: #06b6d4;
+  padding: 20px;
+  border-radius: 10px;
+  display: flex;
+  gap: 20px;
+  cursor: pointer;
+  width: 100%;
+  color: #fff;
+}
+.container4 {
+  background-color: #a16207;
+  padding: 20px;
+  border-radius: 10px;
+  display: flex;
+  gap: 20px;
+  cursor: pointer;
+  width: 100%;
+  color: #fff;
+}
+.container:hover{
+  background-color: #2e374a;
+}
+.container2:hover{
+  background-color: #2e374a;
+}
+.container3:hover{
+  background-color: #2e374a;
+}
+.container4:hover{
+  background-color: #2e374a;
+}
+
+.title{
+  font-size: 23px;
+  font-weight: 400;
+}
+.texts {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.number {
+  font-size: 24px;
+  font-weight: 500;
+}
+
+.detail {
+  display: flex;
+  gap: 5px;
+  padding-left: -70px;
+  font-size: 18px;
+  font-weight: 400;
+  
+}
+
+.positive {
+  font-weight: 600;
+  color: green;
+  font-size: 17px;
+}
+
+.negative {
+  font-size: 17px;
+  font-weight: 600;
+  color: red;
+}
