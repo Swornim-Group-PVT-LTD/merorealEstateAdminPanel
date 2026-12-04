@@ -1,11 +1,11 @@
 "use client";
+import StatusSwitch from "@/app/ui-component/dashboard/status-switch";
 import apiFetch from "@/app/urlConfig/apiFetch";
 import { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import {
   Label,
   Button,
-  ToggleSwitch,
   TextInput,
   Spinner,
   Card,
@@ -238,8 +238,9 @@ const UpdateCarouselImage = ({ params }) => {
                   )}
                   <div className="mb-2">
                     <Label>Active/Inactive Image</Label>
-                    <ToggleSwitch
+                    <StatusSwitch
                       checked={formData.status}
+                            label="Slide visibility"
                       onChange={handleToggleChange}
                     />
                   </div>
@@ -329,8 +330,9 @@ const UpdateCarouselImage = ({ params }) => {
                           Active/Inactive Image
                         </dt>
                         <dd className="mt-1 text-sm leading-6 text-gray-700 sm:col-span-2 sm:mt-0">
-                          <ToggleSwitch
+                          <StatusSwitch
                             checked={formData.status}
+                            label="Slide visibility"
                             onChange={handleToggleChange}
                             disabled
                           />

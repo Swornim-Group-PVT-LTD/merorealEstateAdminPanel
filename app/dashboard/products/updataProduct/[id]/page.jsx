@@ -1,15 +1,15 @@
 "use client";
+import StatusSwitch from "@/app/ui-component/dashboard/status-switch";
 import ConfirmationDialog from "@/app/ui-component/feedback/confirmation-dialog";
+import { RecordFacts, RecordHeading, RecordPhoto, RecordSection, RecordStatus } from "@/app/ui-component/dashboard/record-details";
 import apiFetch from "@/app/urlConfig/apiFetch";
 
-import React, { useEffect, useState, useRef, forwardRef } from "react";
+import React, { useEffect, useState, useRef, forwardRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import {
   Label,
   Button,
-  ToggleSwitch,
   TextInput,
-  Card,
   FileInput,
   Spinner,
   Breadcrumb,
@@ -75,7 +75,7 @@ const UpdateProduct = ({ params }) => {
     setImageInputs((prevState) => [...prevState, prevState.length]);
   };
 
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     try {
       const response = await apiFetch(
         `${BASE_URL}/Product/UpdateProduct?id=${id}`
@@ -86,11 +86,11 @@ const UpdateProduct = ({ params }) => {
 
         setProductUpdate({
           ...data,
-          imagePath: data.images[0]?.filePath.replace("~", ""),
+          imagePath: data.images?.[0]?.filePath.replace("~", ""),
         });
 
         setCurrentImages(
-          data.images.map((img) => ({
+          (data.images ?? []).map((img) => ({
             id: img.imageId,
             filePath: img.filePath.replace("~", ""),
           }))
@@ -117,7 +117,7 @@ const UpdateProduct = ({ params }) => {
           Area: data.area,
           Status: data.status,
           Deleted: data.deleted,
-          ThumbnailImgPath: data.thumbnailImgPath.replace("~", ""),
+          ThumbnailImgPath: (data.thumbnailImgPath || "").replace("~", ""),
           Images: data.images,
           NewImgFile: [],
           ImagesToDelete: [],
@@ -132,7 +132,7 @@ const UpdateProduct = ({ params }) => {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [id]);
 
   useEffect(() => {
     const getPropertystatusList = async () => {
@@ -180,7 +180,7 @@ const UpdateProduct = ({ params }) => {
     getPropertystatusList();
     getCategory();
     getSubCategory();
-  }, [id]);
+  }, [fetchData]);
 
   const handleInputChange = (e) => {
     const { name, value, files } = e.target;
@@ -306,6 +306,7 @@ const UpdateProduct = ({ params }) => {
   };
 
   const toggleEditMode = () => {
+    if (isEditable) fetchData();
     setIsEditable(!isEditable);
   };
 
@@ -345,10 +346,10 @@ const UpdateProduct = ({ params }) => {
             <Breadcrumb.Item>Update Product</Breadcrumb.Item>
           </Breadcrumb>
           <div className="content-surface overflow-hidden mt-4">
-            <div className="flex justify-between mr-4 ml-4 mb-4 mt-4">
-              <h2 className="text-xl font-bold">Product Details</h2>
+            <RecordHeading title={formData.ProductName || "Property details"} subtitle={formData.Address}
+              media={<RecordPhoto path={formData.ThumbnailImgPath} />}>
               {isEditable ? (
-                <Button onClick={toggleEditMode} color="failure">
+                <Button onClick={toggleEditMode} color="light">
                   <MdCancel />
                   &nbsp; Cancel
                 </Button>
@@ -358,17 +359,17 @@ const UpdateProduct = ({ params }) => {
                   &nbsp; Edit
                 </Button>
               )}
-            </div>
+            </RecordHeading>
             {isEditable ? (
               <form
-                className="admin-editor"
+                className="admin-editor record-editor"
                 onSubmit={(e) => {
                   e.preventDefault();
                   setIsUpdateModalOpen(true);
                 }}
               >
-                <div className="space-y-12">
-                  <div className="border-b border-gray-900/10 pb-12">
+                <div className="record-editor-stack">
+                  <RecordSection title="Listing details">
                     <div className="admin-editor-grid grid grid-cols-1 gap-4 sm:grid-cols-6">
                       <div className="sm:col-span-2">
                         {formData.ThumbnailImgPath && (
@@ -389,14 +390,14 @@ const UpdateProduct = ({ params }) => {
                             name="NewThumbnailImg"
                             id="NewThumbnailImg"
                             autoComplete="NewThumbnailImg"
-                            accept="image/*"
+                            accept="image/jpeg,image/png"
                             onChange={handleInputChange}
                           />
                         </div>
                       </div>
                       <div className="sm:col-span-2">
                         <div className="mt-2">
-                          <Label>Product Code</Label>
+                          <Label>Listing code</Label>
                           <TextInput
                             name="ProductCode"
                             value={formData.ProductCode}
@@ -429,7 +430,7 @@ const UpdateProduct = ({ params }) => {
 
                       <div className="sm:col-span-2">
                         <div className="mt-2">
-                          <Label htmlFor="sub-category">Sub Category</Label>
+                          <Label htmlFor="sub-category">Subcategory</Label>
                           <select
                             id="sub-category"
                             name="SubCategoryId"
@@ -455,7 +456,7 @@ const UpdateProduct = ({ params }) => {
 
                       <div className="sm:col-span-2">
                         <div className="mt-2">
-                          <Label>Product Name</Label>
+                          <Label>Property name</Label>
                           <TextInput
                             name="ProductName"
                             value={formData.ProductName}
@@ -504,6 +505,10 @@ const UpdateProduct = ({ params }) => {
                           />
                         </div>
                       </div>
+                    </div>
+                  </RecordSection>
+                  <RecordSection title="Description">
+                    <div className="admin-editor-grid grid grid-cols-1 gap-4 sm:grid-cols-6">
                       <div className="sm:col-span-6">
                         <div className="mt-2">
                           <div className="sm:col-span-6">
@@ -537,6 +542,10 @@ const UpdateProduct = ({ params }) => {
                         </div>
                       </div>
 
+                    </div>
+                  </RecordSection>
+                  <RecordSection title="Features and visibility">
+                    <div className="admin-editor-grid grid grid-cols-1 gap-4 sm:grid-cols-6">
                       <div className="sm:col-span-2">
                         <div className="mt-2">
                           <Label>Room Count</Label>
@@ -583,9 +592,9 @@ const UpdateProduct = ({ params }) => {
                       </div>
                       <div className="sm:col-span-2">
                         <div className="mt-2">
-                          <ToggleSwitch
+                          <StatusSwitch
                             checked={formData.Status}
-                            label="Active"
+                            label="Listing visibility"
                             onChange={handleToggleChange}
                           />
                         </div>
@@ -647,6 +656,10 @@ const UpdateProduct = ({ params }) => {
                         </div>
                       </div>
 
+                    </div>
+                  </RecordSection>
+                  <RecordSection title="Gallery">
+                    <div className="admin-editor-grid grid grid-cols-1 gap-4 sm:grid-cols-6">
                       <div className="sm:col-span-6">
                         <Label>Current Images</Label>
                         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 mt-2">
@@ -674,7 +687,7 @@ const UpdateProduct = ({ params }) => {
 
                       <div className="sm:col-span-full">
                         <Label
-                          htmlFor="ProductFiles"
+                          htmlFor="NewImgFile-0"
                           value="Add Product Images"
                         />
                         <div className="mt-2">
@@ -682,8 +695,8 @@ const UpdateProduct = ({ params }) => {
                             <div key={index} className="mt-2">
                               <FileInput
                                 name="NewImgFile"
-                                id="NewImgFile"
-                                accept="image/*"
+                                id={`NewImgFile-${index}`}
+                                accept="image/jpeg,image/png"
                                 onChange={handleInputChange}
                               />
                             </div>
@@ -698,13 +711,13 @@ const UpdateProduct = ({ params }) => {
                         </div>
                       </div>
                     </div>
-                  </div>
+                  </RecordSection>
                 </div>
 
-                <div className="flex justify-between mt-4">
+                <div className="record-action-row">
                   <Button type="submit">
                     <HiSave />
-                    &nbsp; Update
+                    &nbsp; Save changes
                   </Button>
                   <Button
                     type="button"
@@ -717,178 +730,36 @@ const UpdateProduct = ({ params }) => {
                 </div>
               </form>
             ) : (
-              <Card>
-                <dl className="divide-y divide-gray-100">
-                  {formData.ThumbnailImgPath && (
-                    <div className="px-4 py-6 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-0">
-                      <dt className="text-sm font-medium leading-6 text-gray-900">
-                        Thumbnail Image
-                      </dt>
-                      <dd className="mt-1 text-sm leading-6 text-gray-700 sm:col-span-2 sm:mt-0">
-                        <Image
-                          src={`${SERVER_URL}${formData.ThumbnailImgPath}`}
-                          alt="Current Thumbnail"
-                          width={200}
-                          height={200}
-                        />
-                      </dd>
-                    </div>
-                  )}
-                  <div className="px-4 py-6 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-0">
-                    <dt className="text-sm font-medium leading-6 text-gray-900">
-                      Product Code
-                    </dt>
-                    <dd className="mt-1 text-sm leading-6 text-gray-700 sm:col-span-2 sm:mt-0">
-                      {formData.ProductCode}
-                    </dd>
+              <div className="record-sections">
+                <RecordSection title="Listing details">
+                  <RecordFacts items={[
+                    ["Listing code", formData.ProductCode],
+                    ["Category", categoryList.find((item) => item.id === formData.CategoryId)?.categoryTitle],
+                    ["Subcategory", subCategoryList.find((item) => item.id === formData.SubCategoryId)?.subCategoryTitle],
+                    ["Price", formData.Price],
+                    ["Property status", formData.PropertyStatusValue],
+                    ["Visibility", <RecordStatus key="visibility" active={formData.Status} />],
+                    ["Address", formData.Address],
+                    ["Map link", formData.MapLink],
+                    ["Video link", formData.VideoLink],
+                  ]} />
+                </RecordSection>
+                <RecordSection title="Property features">
+                  <RecordFacts items={[
+                    ["Rooms", formData.RoomCount], ["Bathrooms", formData.BathRoomCount],
+                    ["Parking spaces", formData.ParkingCount], ["Area", formData.Area],
+                  ]} />
+                </RecordSection>
+                {(formData.Description || formData.Details) && <RecordSection title="Description">
+                  {formData.Description && <div className="record-copy" dangerouslySetInnerHTML={{ __html: formData.Description }} />}
+                  {formData.Details && <p className="record-copy">{formData.Details}</p>}
+                </RecordSection>}
+                {currentImages.length > 0 && <RecordSection title="Gallery">
+                  <div className="flex flex-wrap gap-3">
+                    {currentImages.map((image) => <RecordPhoto key={image.id} path={image.filePath} />)}
                   </div>
-                  <div className="px-4 py-6 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-0">
-                    <dt className="text-sm font-medium leading-6 text-gray-900">
-                      Category
-                    </dt>
-                    <dd className="mt-1 text-sm leading-6 text-gray-700 sm:col-span-2 sm:mt-0">
-                      {formData.CategoryId}
-                    </dd>
-                  </div>
-                  <div className="px-4 py-6 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-0">
-                    <dt className="text-sm font-medium leading-6 text-gray-900">
-                      Sub Category
-                    </dt>
-                    <dd className="mt-1 text-sm leading-6 text-gray-700 sm:col-span-2 sm:mt-0">
-                      {formData.SubCategoryId}
-                    </dd>
-                  </div>
-                  <div className="px-4 py-6 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-0">
-                    <dt className="text-sm font-medium leading-6 text-gray-900">
-                      Product Name
-                    </dt>
-                    <dd className="mt-1 text-sm leading-6 text-gray-700 sm:col-span-2 sm:mt-0">
-                      {formData.ProductName}
-                    </dd>
-                  </div>
-                  <div className="px-4 py-6 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-0">
-                    <dt className="text-sm font-medium leading-6 text-gray-900">
-                      Price
-                    </dt>
-                    <dd className="mt-1 text-sm leading-6 text-gray-700 sm:col-span-2 sm:mt-0">
-                      {formData.Price}
-                    </dd>
-                  </div>
-                  <div className="px-4 py-6 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-0">
-                    <dt className="text-sm font-medium leading-6 text-gray-900">
-                      Address
-                    </dt>
-                    <dd className="mt-1 text-sm leading-6 text-gray-700 sm:col-span-2 sm:mt-0">
-                      {formData.Address}
-                    </dd>
-                  </div>
-                  <div className="px-4 py-6 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-0">
-                    <dt className="text-sm font-medium leading-6 text-gray-900">
-                      Map Link
-                    </dt>
-                    <dd className="mt-1 text-sm leading-6 text-gray-700 sm:col-span-2 sm:mt-0">
-                      {formData.MapLink}
-                    </dd>
-                  </div>
-                  <div className="px-4 py-6 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-0">
-                    <dt className="text-sm font-medium leading-6 text-gray-900">
-                      Video Link
-                    </dt>
-                    <dd className="mt-1 text-sm leading-6 text-gray-700 sm:col-span-2 sm:mt-0">
-                      {formData.VideoLink}
-                    </dd>
-                  </div>
-                  <div className="px-4 py-6 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-0">
-                    <dt className="text-sm font-medium leading-6 text-gray-900">
-                      Description
-                    </dt>
-                    <dd className="mt-1 text-sm leading-6 text-gray-700 sm:col-span-2 sm:mt-0">
-                      <div
-                        dangerouslySetInnerHTML={{
-                          __html: formData.Description,
-                        }}
-                      />
-                    </dd>
-                  </div>
-                  <div className="px-4 py-6 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-0">
-                    <dt className="text-sm font-medium leading-6 text-gray-900">
-                      Details
-                    </dt>
-                    <dd className="mt-1 text-sm leading-6 text-gray-700 sm:col-span-2 sm:mt-0">
-                      {formData.Details}
-                    </dd>
-                  </div>
-                  <div className="px-4 py-6 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-0">
-                    <dt className="text-sm font-medium leading-6 text-gray-900">
-                      Property Status
-                    </dt>
-                    <dd className="mt-1 text-sm leading-6 text-gray-700 sm:col-span-2 sm:mt-0">
-                      {formData.PropertyStatusValue}
-                    </dd>
-                  </div>
-                  <div className="px-4 py-6 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-0">
-                    <dt className="text-sm font-medium leading-6 text-gray-900">
-                      Room Count
-                    </dt>
-                    <dd className="mt-1 text-sm leading-6 text-gray-700 sm:col-span-2 sm:mt-0">
-                      {formData.RoomCount}
-                    </dd>
-                  </div>
-                  <div className="px-4 py-6 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-0">
-                    <dt className="text-sm font-medium leading-6 text-gray-900">
-                      Parking Count
-                    </dt>
-                    <dd className="mt-1 text-sm leading-6 text-gray-700 sm:col-span-2 sm:mt-0">
-                      {formData.ParkingCount}
-                    </dd>
-                  </div>
-                  <div className="px-4 py-6 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-0">
-                    <dt className="text-sm font-medium leading-6 text-gray-900">
-                      BathRoom Count
-                    </dt>
-                    <dd className="mt-1 text-sm leading-6 text-gray-700 sm:col-span-2 sm:mt-0">
-                      {formData.BathRoomCount}
-                    </dd>
-                  </div>
-                  <div className="px-4 py-6 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-0">
-                    <dt className="text-sm font-medium leading-6 text-gray-900">
-                      Area
-                    </dt>
-                    <dd className="mt-1 text-sm leading-6 text-gray-700 sm:col-span-2 sm:mt-0">
-                      {formData.Area}
-                    </dd>
-                  </div>
-                  <div className="px-4 py-6 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-0">
-                    <dt className="text-sm font-medium leading-6 text-gray-900">
-                      Status
-                    </dt>
-                    <dd className="mt-1 text-sm leading-6 text-gray-700 sm:col-span-2 sm:mt-0">
-                      {formData.Status ? "Active" : "Inactive"}
-                    </dd>
-                  </div>
-
-                  <div className="px-4 py-6 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-0">
-                    <dt className="text-sm font-medium leading-6 text-gray-900">
-                      Images
-                    </dt>
-                    <dd className="mt-1 text-sm leading-6 text-gray-700 sm:col-span-2 sm:mt-0">
-                      <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                        {currentImages.map((image) => (
-                          <div key={image.id}>
-                            <Image
-                              src={`${SERVER_URL}${image.filePath}`}
-                              alt="Product Image"
-                              width={200}
-                              height={200}
-                              className="rounded-md object-cover h-40 w-full"
-                            />
-                          </div>
-                        ))}
-                      </div>
-                    </dd>
-                  </div>
-                </dl>
-              </Card>
+                </RecordSection>}
+              </div>
             )}
           </div>
         </div>

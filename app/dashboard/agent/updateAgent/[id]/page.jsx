@@ -1,15 +1,13 @@
 "use client";
+import StatusSwitch from "@/app/ui-component/dashboard/status-switch";
 import ConfirmationDialog from "@/app/ui-component/feedback/confirmation-dialog";
+import { RecordFacts, RecordHeading, RecordPhoto, RecordSection, RecordStatus } from "@/app/ui-component/dashboard/record-details";
 import apiFetch from "@/app/urlConfig/apiFetch";
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-  Label,
   Button,
-  ToggleSwitch,
-  TextInput,
-  Card,
   Breadcrumb,
   BreadcrumbItem,
   FileInput,
@@ -17,15 +15,12 @@ import {
 import { toast } from "react-toastify";
 import { HiOutlineXCircle, HiSave, HiPencilAlt, HiHome } from "react-icons/hi";
 import { MdCancel } from "react-icons/md";
-import Image from "next/image";
 import BASE_URL from "../../../../urlConfig/urlConfig";
-import SERVER_URL from "../../../../urlConfig/serverUrl";
 import Link from "next/link";
 
 const UpdateAgent = ({ params }) => {
   const router = useRouter();
   const { id } = params;
-  const [agentUpdate, setAgentUpdate] = useState({});
   const [formData, setFormData] = useState({
     id,
     agentCode: "",
@@ -54,10 +49,6 @@ const UpdateAgent = ({ params }) => {
       if (response.ok) {
         const data = await response.json();
         console.log(data);
-        setAgentUpdate({
-          ...data,
-          agentImgPath: data.agentImgPath.replace("~", ""),
-        });
         setFormData({
           ...data,
         });
@@ -90,10 +81,6 @@ const UpdateAgent = ({ params }) => {
 
   const handleToggleChange = () => {
     setFormData((prevState) => ({
-      ...prevState,
-      status: !prevState.status,
-    }));
-    setAgentUpdate((prevState) => ({
       ...prevState,
       status: !prevState.status,
     }));
@@ -140,7 +127,7 @@ const UpdateAgent = ({ params }) => {
 
           autoClose: 3000,
         });
-        router.push("/dashboard/carouselimage");
+        router.push("/dashboard/agent/agentList");
       } else {
         toast.warning("Validation Error");
         const errorMessage = await response.text();
@@ -173,7 +160,7 @@ const UpdateAgent = ({ params }) => {
           autoClose: 3000,
         });
         setIsEditable(false);
-        // fetchData();
+        fetchData();
       } else {
         toast.warning("Validation Error");
         const errorMessage = await response.text();
@@ -186,6 +173,7 @@ const UpdateAgent = ({ params }) => {
   };
 
   const toggleEditMode = () => {
+    if (isEditable) fetchData();
     setIsEditable(!isEditable);
   };
 
@@ -210,10 +198,10 @@ const UpdateAgent = ({ params }) => {
                 Update Agent Information
             </h1> */}
       <div className="content-surface overflow-hidden mt-4 pb-4">
-        <div className="flex justify-between  mr-4 ml-4 mb-4 mt-4">
-          <h2 className="text-xl font-bold">Agent Details</h2>
+        <RecordHeading title={formData.agentName || "Agent details"} subtitle={formData.designation}
+          media={<RecordPhoto portrait path={formData.agentImgPath} />}>
           {isEditable ? (
-            <Button onClick={toggleEditMode} color="failure">
+            <Button onClick={toggleEditMode} color="light">
               <MdCancel />
               &nbsp; Cancel
             </Button>
@@ -223,298 +211,60 @@ const UpdateAgent = ({ params }) => {
               &nbsp; Edit
             </Button>
           )}
-        </div>
+        </RecordHeading>
         {isEditable ? (
-          <form className="admin-editor">
-            <div className="space-y-12">
-              <div className="border-b border-gray-900/10 pb-12">
-                <div className="admin-editor-grid grid grid-cols-1 gap-4 sm:grid-cols-6">
-                  <div className="sm:col-span-2">
-                    <div className="mt-2">
-                      <Label>Agent Code</Label>
-                      <TextInput
-                        name="agentCode"
-                        value={formData.agentCode}
-                        onChange={handleInputChange}
-                      />
-                    </div>
+          <form className="admin-editor record-editor" onSubmit={(event) => { event.preventDefault(); setIsUpdateModalOpen(true); }}>
+            <div className="record-editor-stack">
+              {[
+                ["Profile", [["agentCode", "Agent code"], ["agentName", "Agent name"], ["designation", "Designation"], ["experience", "Experience"], ["skill", "Skills"], ["description", "Description"]]],
+                ["Contact and links", [["address", "Address"], ["email", "Email"], ["contact", "Phone"], ["fbLink", "Facebook"], ["websiteLink", "Website"], ["linkedInLink", "LinkedIn"]]],
+              ].map(([title, fields]) => (
+                <RecordSection key={title} title={title}>
+                  <div className="record-field-grid">
+                    {fields.map(([name, label]) => (
+                      <div key={name} className="record-field">
+                        <label htmlFor={name}>{label}</label>
+                        {name === "skill" || name === "description"
+                          ? <textarea id={name} name={name} value={formData[name] ?? ""} onChange={handleInputChange} />
+                          : <input id={name} name={name} value={formData[name] ?? ""} onChange={handleInputChange} />}
+                      </div>
+                    ))}
                   </div>
-                  <div className="sm:col-span-2">
-                    <div className="mt-2">
-                      <Label>Agent Name</Label>
-                      <TextInput
-                        name="agentName"
-                        value={formData.agentName}
-                        onChange={handleInputChange}
-                      />
-                    </div>
+                </RecordSection>
+              ))}
+              <RecordSection title="Profile photo and availability">
+                <div className="record-field-grid">
+                  <div className="record-field">
+                    <label htmlFor="agent-image">Replace profile photo</label>
+                    <FileInput id="agent-image" name="imgfile" accept="image/jpeg,image/png" onChange={handleInputChange} />
                   </div>
-                  <div className="sm:col-span-2">
-                    <div className="mt-2">
-                      <Label>Designation</Label>
-                      <TextInput
-                        name="designation"
-                        value={formData.designation}
-                        onChange={handleInputChange}
-                      />
-                    </div>
-                  </div>
-                  <div className="sm:col-span-2">
-                    <div className="mt-2">
-                      <Label>Address</Label>
-                      <TextInput
-                        name="address"
-                        value={formData.address}
-                        onChange={handleInputChange}
-                      />
-                    </div>
-                  </div>
-                  <div className="sm:col-span-2">
-                    <div className="mt-2">
-                      <Label>Experience</Label>
-                      <TextInput
-                        name="experience"
-                        value={formData.experience}
-                        onChange={handleInputChange}
-                      />
-                    </div>
-                  </div>
-                  <div className="sm:col-span-2">
-                    <div className="mt-2">
-                      <Label>Skill</Label>
-                      <TextInput
-                        name="skill"
-                        value={formData.skill}
-                        onChange={handleInputChange}
-                      />
-                    </div>
-                  </div>
-                  <div className="sm:col-span-2">
-                    <div className="mt-2">
-                      <Label>Email</Label>
-                      <TextInput
-                        name="email"
-                        value={formData.email}
-                        onChange={handleInputChange}
-                      />
-                    </div>
-                  </div>
-                  <div className="sm:col-span-2">
-                    <div className="mt-2">
-                      <Label>Contact</Label>
-                      <TextInput
-                        name="contact"
-                        value={formData.contact}
-                        onChange={handleInputChange}
-                      />
-                    </div>
-                  </div>
-                  <div className="sm:col-span-2">
-                    <div className="mt-2">
-                      <Label>Description</Label>
-                      <TextInput
-                        name="description"
-                        value={formData.description}
-                        onChange={handleInputChange}
-                      />
-                    </div>
-                  </div>
-                  <div className="sm:col-span-2">
-                    <div className="mt-2">
-                      <Label>Facebook Link</Label>
-                      <TextInput
-                        name="fbLink"
-                        value={formData.fbLink}
-                        onChange={handleInputChange}
-                      />
-                    </div>
-                  </div>
-                  <div className="sm:col-span-2">
-                    <div className="mt-2">
-                      <Label>Website Link</Label>
-                      <TextInput
-                        name="websiteLink"
-                        value={formData.websiteLink}
-                        onChange={handleInputChange}
-                      />
-                    </div>
-                  </div>
-                  <div className="sm:col-span-2">
-                    <div className="mt-2">
-                      <Label>LinkedIn Link</Label>
-                      <TextInput
-                        name="linkedInLink"
-                        value={formData.linkedInLink}
-                        onChange={handleInputChange}
-                      />
-                    </div>
-                  </div>
-                  <div className="sm:col-span-2">
-                    <div className="mt-2">
-                      <Label>Image</Label>
-                      <FileInput name="imgfile" onChange={handleInputChange} />
-                    </div>
-                  </div>
-                  <div className="sm:col-span-2">
-                    <div className="mt-2">
-                      <ToggleSwitch
-                        label="Status"
-                        checked={formData.status}
-                        onChange={handleToggleChange}
-                      />
-                    </div>
-                  </div>
+                  <StatusSwitch label="Agent availability" checked={formData.status} onChange={handleToggleChange} />
                 </div>
-              </div>
-              <div className="flex justify-between mt-4">
-                <Button
-                  type="button"
-                  onClick={() => setIsUpdateModalOpen(true)}
-                  className="rounded-md bg-cyan-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 mr-2"
-                >
-                  <HiSave />
-                  &nbsp; Update
-                </Button>
-                <Button
-                  type="button"
-                  color="failure"
-                  onClick={() => setIsDeleteModalOpen(true)}
-                >
-                  <HiOutlineXCircle />
-                  &nbsp; Delete
-                </Button>
-              </div>
+              </RecordSection>
+            </div>
+            <div className="record-action-row">
+              <Button type="submit"><HiSave aria-hidden="true" />&nbsp; Save changes</Button>
+              <Button type="button" color="failure" onClick={() => setIsModalOpen(true)}>
+                <HiOutlineXCircle aria-hidden="true" />&nbsp; Delete agent
+              </Button>
             </div>
           </form>
         ) : (
-          <Card className="mr-4 ml-4 pt-4 pb-4">
-            <dl className="divide-y divide-gray-100">
-              {formData.agentImgPath && (
-                <div className="px-4 py-6 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-0">
-                  <dt className="text-sm font-medium leading-6 text-gray-900">
-                    Image
-                  </dt>
-                  <dd className="mt-1 text-sm leading-6 text-gray-700 sm:col-span-2 sm:mt-0">
-                    <Image
-                      src={`${SERVER_URL}${agentUpdate.agentImgPath}`}
-                      alt="Agent Image"
-                      width={150}
-                      height={150}
-                    />
-                  </dd>
-                </div>
-              )}
-              <div className="px-4 py-6 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-0">
-                <dt className="text-sm font-medium leading-6 text-gray-900">
-                  Agent Code
-                </dt>
-                <dd className="mt-1 text-sm leading-6 text-gray-700 sm:col-span-2 sm:mt-0">
-                  {formData.agentCode}
-                </dd>
-              </div>
-              <div className="px-4 py-6 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-0">
-                <dt className="text-sm font-medium leading-6 text-gray-900">
-                  Agent Name
-                </dt>
-                <dd className="mt-1 text-sm leading-6 text-gray-700 sm:col-span-2 sm:mt-0">
-                  {formData.agentName}
-                </dd>
-              </div>
-              <div className="px-4 py-6 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-0">
-                <dt className="text-sm font-medium leading-6 text-gray-900">
-                  Designation
-                </dt>
-                <dd className="mt-1 text-sm leading-6 text-gray-700 sm:col-span-2 sm:mt-0">
-                  {formData.designation}
-                </dd>
-              </div>
-              <div className="px-4 py-6 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-0">
-                <dt className="text-sm font-medium leading-6 text-gray-900">
-                  Address
-                </dt>
-                <dd className="mt-1 text-sm leading-6 text-gray-700 sm:col-span-2 sm:mt-0">
-                  {formData.address}
-                </dd>
-              </div>
-              <div className="px-4 py-6 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-0">
-                <dt className="text-sm font-medium leading-6 text-gray-900">
-                  Experience
-                </dt>
-                <dd className="mt-1 text-sm leading-6 text-gray-700 sm:col-span-2 sm:mt-0">
-                  {formData.experience}
-                </dd>
-              </div>
-              <div className="px-4 py-6 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-0">
-                <dt className="text-sm font-medium leading-6 text-gray-900">
-                  Skill
-                </dt>
-                <dd className="mt-1 text-sm leading-6 text-gray-700 sm:col-span-2 sm:mt-0">
-                  {formData.skill}
-                </dd>
-              </div>
-              <div className="px-4 py-6 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-0">
-                <dt className="text-sm font-medium leading-6 text-gray-900">
-                  Email
-                </dt>
-                <dd className="mt-1 text-sm leading-6 text-gray-700 sm:col-span-2 sm:mt-0">
-                  {formData.email}
-                </dd>
-              </div>
-              <div className="px-4 py-6 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-0">
-                <dt className="text-sm font-medium leading-6 text-gray-900">
-                  Contact
-                </dt>
-                <dd className="mt-1 text-sm leading-6 text-gray-700 sm:col-span-2 sm:mt-0">
-                  {formData.contact}
-                </dd>
-              </div>
-              <div className="px-4 py-6 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-0">
-                <dt className="text-sm font-medium leading-6 text-gray-900">
-                  Description
-                </dt>
-                <dd className="mt-1 text-sm leading-6 text-gray-700 sm:col-span-2 sm:mt-0">
-                  {formData.description}
-                </dd>
-              </div>
-              <div className="px-4 py-6 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-0">
-                <dt className="text-sm font-medium leading-6 text-gray-900">
-                  Facebook Link
-                </dt>
-                <dd className="mt-1 text-sm leading-6 text-gray-700 sm:col-span-2 sm:mt-0">
-                  {formData.fbLink}
-                </dd>
-              </div>
-              <div className="px-4 py-6 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-0">
-                <dt className="text-sm font-medium leading-6 text-gray-900">
-                  Website Link
-                </dt>
-                <dd className="mt-1 text-sm leading-6 text-gray-700 sm:col-span-2 sm:mt-0">
-                  {formData.websiteLink}
-                </dd>
-              </div>
-              <div className="px-4 py-6 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-0">
-                <dt className="text-sm font-medium leading-6 text-gray-900">
-                  LinkedIn Link
-                </dt>
-                <dd className="mt-1 text-sm leading-6 text-gray-700 sm:col-span-2 sm:mt-0">
-                  {formData.linkedInLink}
-                </dd>
-              </div>
-
-              <div className="px-4 py-6 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-0">
-                <dt className="text-sm font-medium leading-6 text-gray-900">
-                  Status
-                </dt>
-                <dd className="mt-1 text-sm leading-6 text-gray-700 sm:col-span-2 sm:mt-0">
-                  <ToggleSwitch
-                    checked={formData.status}
-                    label="Status"
-                    disabled
-                  />
-                </dd>
-              </div>
-            </dl>
-          </Card>
+          <div className="record-sections">
+            <RecordSection title="Profile">
+              <RecordFacts items={[
+                ["Agent code", formData.agentCode], ["Designation", formData.designation],
+                ["Experience", formData.experience], ["Availability", <RecordStatus key="availability" active={formData.status} />],
+                ["Skills", formData.skill], ["Description", formData.description],
+              ]} />
+            </RecordSection>
+            <RecordSection title="Contact and links">
+              <RecordFacts items={[
+                ["Address", formData.address], ["Email", formData.email], ["Phone", formData.contact],
+                ["Facebook", formData.fbLink], ["Website", formData.websiteLink], ["LinkedIn", formData.linkedInLink],
+              ]} />
+            </RecordSection>
+          </div>
         )}
       </div>
 

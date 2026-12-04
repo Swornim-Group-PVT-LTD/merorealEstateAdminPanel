@@ -1,3 +1,4 @@
+import StatusSwitch from "@/app/ui-component/dashboard/status-switch";
 import Dialog from "@/app/ui-component/feedback/dialog";
 import { useEffect, useState, forwardRef, useImperativeHandle, useContext } from "react";
 import { Spinner } from "flowbite-react";
@@ -136,10 +137,8 @@ const ImageDetailsList = forwardRef(function ImageDetailsList({ view = "gallery"
   function renderStatus(slide, title) {
     const active = slide.status === true;
     return (
-      <button type="button" role="switch" aria-label={`Active status for ${title}`} aria-checked={active}
-        className={styles.status} onClick={() => requestChange(slide, "status")}>
-        <span aria-hidden="true" /> {active ? "Active" : "Inactive"}
-      </button>
+      <StatusSwitch checked={active} label={`Active status for ${title}`}
+        onChange={() => requestChange(slide, "status")} />
     );
   }
 
