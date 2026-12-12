@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import { MdOutlineImage, MdOutlinePerson } from "react-icons/md";
-import SERVER_URL from "@/app/urlConfig/serverUrl";
+import mediaUrl from "@/app/urlConfig/mediaUrl";
 import styles from "./record-details.module.css";
 
 export function RecordHeading({ title, subtitle, media, children }) {
@@ -47,13 +47,7 @@ export function RecordStatus({ active, onLabel = "Active", offLabel = "Inactive"
 
 export function RecordPhoto({ path, portrait = false, wide = false, alt }) {
   const [failedPath, setFailedPath] = useState(null);
-  let source;
-  try {
-    const url = path && new URL(path.replace(/^~/, "").replace(/\\/g, "/"), `${SERVER_URL}/`);
-    if (url && url.origin === new URL(SERVER_URL).origin) source = url.href;
-  } catch {
-    source = null;
-  }
+  const source = mediaUrl(path);
 
   const Placeholder = portrait ? MdOutlinePerson : MdOutlineImage;
   return (

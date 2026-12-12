@@ -25,7 +25,7 @@ import {
 import { MdCancel } from "react-icons/md";
 import Image from "next/image";
 import BASE_URL from "../../../../urlConfig/urlConfig";
-import SERVER_URL from "../../../../urlConfig/serverUrl";
+import mediaUrl from "@/app/urlConfig/mediaUrl";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 
@@ -369,7 +369,7 @@ const UpdateProduct = ({ params }) => {
                         {formData.ThumbnailImgPath && (
                           <div className="mt-4">
                             <Image
-                              src={`${SERVER_URL}${formData.ThumbnailImgPath}`}
+                              src={mediaUrl(formData.ThumbnailImgPath) ?? "/noavatar.png"}
                               alt="Current Thumbnail"
                               width={200}
                               height={200}
@@ -660,7 +660,7 @@ const UpdateProduct = ({ params }) => {
                           {currentImages.map((image) => (
                             <div key={image.id} className="relative">
                               <Image
-                                src={`${SERVER_URL}${image.filePath}`}
+                                src={mediaUrl(image.filePath) ?? "/noavatar.png"}
                                 alt="Product Image"
                                 width={200}
                                 height={200}

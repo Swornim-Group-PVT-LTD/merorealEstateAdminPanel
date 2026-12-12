@@ -8,22 +8,12 @@ import { useRouter } from "next/navigation";
 import { MdArrowBack, MdCheck, MdOutlineDelete, MdOutlineEdit, MdOutlineImage, MdOutlinePhotoCamera } from "react-icons/md";
 import apiFetch from "@/app/urlConfig/apiFetch";
 import BASE_URL from "../../../../urlConfig/urlConfig";
-import SERVER_URL from "../../../../urlConfig/serverUrl";
+import mediaUrl from "@/app/urlConfig/mediaUrl";
 import { CatalogStatus } from "../../catalog-table";
 import styles from "./category-details.module.css";
 
 const categoryList = "/dashboard/category";
 const endpoint = `${BASE_URL}/MenuCategory/UpdateMenuCategory`;
-
-function getImageUrl(path) {
-  if (!path) return null;
-  try {
-    const url = new URL(path.replace(/^~/, ""), `${SERVER_URL}/`);
-    return url.origin === new URL(SERVER_URL).origin ? url.href : null;
-  } catch {
-    return null;
-  }
-}
 
 function CategoryImage({ source, name, emptyMessage }) {
   const [failed, setFailed] = useState(false);
@@ -144,7 +134,7 @@ export default function UpdateCategory({ params: { id } }) {
     }
   }
 
-  const source = file && preview ? preview : getImageUrl(category?.thumbnailImagePath);
+  const source = file && preview ? preview : mediaUrl(category?.thumbnailImagePath);
   const deleting = confirmation === "delete";
 
   return (

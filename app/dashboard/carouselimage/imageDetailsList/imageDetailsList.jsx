@@ -7,7 +7,7 @@ import Image from "next/image";
 import Link from "next/link";
 import apiFetch from "@/app/urlConfig/apiFetch";
 import BASE_URL from "../../../urlConfig/urlConfig";
-import SERVER_URL from "../../../urlConfig/serverUrl";
+import mediaUrl from "@/app/urlConfig/mediaUrl";
 import Table, { Pagination } from "@/app/ui-component/dashboard/table/table";
 import { SearchContext } from "../../SearchContext";
 import styles from "../carousel.module.css";
@@ -22,18 +22,8 @@ const sorting = [
   ["imageName", "Filename A–Z"],
 ];
 
-function imageSource(path) {
-  if (!path) return null;
-  try {
-    const url = new URL(path.replace(/^~/, ""), `${SERVER_URL}/`);
-    return url.origin === new URL(SERVER_URL).origin ? url.href : null;
-  } catch {
-    return null;
-  }
-}
-
 function SlideImage({ slide, large = false }) {
-  const source = imageSource(slide.imagePath);
+  const source = mediaUrl(slide.imagePath);
   const [failed, setFailed] = useState(false);
   if (!source || failed) return <MdOutlineImage className={styles.placeholder} aria-label="Image unavailable" role="img" />;
 
