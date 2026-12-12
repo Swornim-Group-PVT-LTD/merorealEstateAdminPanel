@@ -2,7 +2,7 @@
 import StatusSwitch from "@/app/ui-component/dashboard/status-switch";
 import ConfirmationDialog from "@/app/ui-component/feedback/confirmation-dialog";
 import { RecordFacts, RecordHeading, RecordPhoto, RecordSection, RecordStatus } from "@/app/ui-component/dashboard/record-details";
-import apiFetch from "@/app/urlConfig/apiFetch";
+import apiFetch, { getApiError } from "@/app/urlConfig/apiFetch";
 
 import React, { useEffect, useState, useRef, forwardRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
@@ -32,7 +32,6 @@ import dynamic from "next/dynamic";
 const UpdateProduct = ({ params }) => {
   const router = useRouter();
   const { id } = params;
-  const [productUpdate, setProductUpdate] = useState({});
   const [formData, setFormData] = useState({
     ID: id,
     ProductCode: "",
@@ -64,7 +63,11 @@ const UpdateProduct = ({ params }) => {
   const [isLoading, setIsLoading] = useState(true);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isUpdateModalOpen, setIsUpdateModalOpen] = useState(false);
-  const [currentImages, setCurrentImages] = useState([]); // New state to store current images
+  const [currentImages, setCurrentImages] = useState([]);
+  const [loadError, setLoadError] = useState("");
+  const [actionError, setActionError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const saving = useRef(false);
 
   const [propertyStatusList, setPropertyStatusList] = useState([]);
   const [categoryList, setCategoryList] = useState([]);
@@ -76,23 +79,18 @@ const UpdateProduct = ({ params }) => {
   };
 
   const fetchData = useCallback(async () => {
+    setIsLoading(true);
+    setLoadError("");
     try {
       const response = await apiFetch(
-        `${BASE_URL}/Product/UpdateProduct?id=${id}`
+        `${BASE_URL}/Product/UpdateProduct?id=${encodeURIComponent(id)}`
       );
       if (response.ok) {
         const data = await response.json();
-        console.log(data);
-
-        setProductUpdate({
-          ...data,
-          imagePath: data.images?.[0]?.filePath.replace("~", ""),
-        });
-
         setCurrentImages(
           (data.images ?? []).map((img) => ({
             id: img.imageId,
-            filePath: img.filePath.replace("~", ""),
+            filePath: (img.filePath ?? "").replace(/^~/, ""),
           }))
         );
 
@@ -125,10 +123,10 @@ const UpdateProduct = ({ params }) => {
           updatedDate: data.updatedDate,
         });
       } else {
-        console.error("Failed to fetch data");
+        setLoadError(await getApiError(response, "The property could not be loaded."));
       }
-    } catch (error) {
-      console.error("Error:", error);
+    } catch {
+      setLoadError("Unable to load the property. Try again.");
     } finally {
       setIsLoading(false);
     }
@@ -141,7 +139,6 @@ const UpdateProduct = ({ params }) => {
         if (response.ok) {
           const data = await response.json();
           setPropertyStatusList(data);
-          console.log("Get List", data);
         }
       } catch (error) {
         console.error("Error:", error);
@@ -154,7 +151,6 @@ const UpdateProduct = ({ params }) => {
         if (response.ok) {
           const data = await response.json();
           setCategoryList(data);
-          console.log("Get CategoryList", data);
         }
       } catch (error) {
         console.error("Error:", error);
@@ -169,7 +165,6 @@ const UpdateProduct = ({ params }) => {
         if (response.ok) {
           const data = await response.json();
           setSubCategoryList(data);
-          console.log("Get Sub CategoryList", data);
         }
       } catch (error) {
         console.error("Error:", error);
@@ -186,10 +181,13 @@ const UpdateProduct = ({ params }) => {
     const { name, value, files } = e.target;
 
     if (name === "NewImgFile") {
-      setFormData((prevFormData) => ({
-        ...prevFormData,
-        [name]: [...prevFormData.NewImgFile, ...files],
-      }));
+      const index = Number(e.target.dataset.index);
+      const file = files[0];
+      setFormData((previous) => {
+        const images = [...previous.NewImgFile];
+        images[index] = file;
+        return { ...previous, NewImgFile: images };
+      });
     } else if (name === "NewThumbnailImg") {
       setFormData((prevFormData) => ({
         ...prevFormData,
@@ -210,33 +208,39 @@ const UpdateProduct = ({ params }) => {
     }));
   };
 
-  const handleDelete = async () => {
+  async function saveChange(url, options, failureMessage, successMessage) {
+    if (saving.current) return;
+    saving.current = true;
+    setBusy(true);
+    setActionError("");
     try {
-      const response = await apiFetch(
-        `${BASE_URL}/Product/DeleteProduct?id=${formData.ID}`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            accept: "text/plain",
-          },
-        }
-      );
-
-      if (response.ok) {
-        toast.success("Successfully Deleted", {
-
-          autoClose: 3000,
-        });
-        router.push("/dashboard/products/productList");
-      } else {
-        const errorMessage = await response.text();
-        toast.warning(`Error: ${errorMessage}`);
+      const response = await apiFetch(url, { method: "POST", ...options });
+      if (!response.ok) {
+        setActionError(await getApiError(response, failureMessage));
+        return;
       }
-    } catch (error) {
-      toast.error(`Server Error: ${error.message}`);
+      if ((await response.json()).status !== true) {
+        setActionError(failureMessage);
+        return;
+      }
+      toast.success(successMessage);
+      router.push("/dashboard/products/productList");
+    } catch {
+      setActionError("Unable to confirm the change. Check the property before trying again.");
+    } finally {
+      saving.current = false;
+      setBusy(false);
     }
-  };
+  }
+
+  function handleDelete() {
+    return saveChange(
+      `${BASE_URL}/Product/DeleteProduct?id=${encodeURIComponent(formData.ID)}`,
+      {},
+      "The property could not be deleted.",
+      "Property deleted."
+    );
+  }
 
   const handleRemoveImage = (imageId) => {
     setFormData((prevData) => ({
@@ -262,11 +266,11 @@ const UpdateProduct = ({ params }) => {
     }));
   };
 
-  const handleSubmit = async (event) => {
+  const handleSubmit = () => {
     const formDataToSend = new FormData();
     Object.entries(formData).forEach(([key, value]) => {
       if (key === "NewImgFile") {
-        value.forEach((file, index) => formDataToSend.append(`NewImgFile[${index}]`, file));
+        value.filter(Boolean).forEach((file, index) => formDataToSend.append(`NewImgFile[${index}]`, file));
       } else if (key !== "Images" && key !== "ImagesToDelete" && value != null) {
         formDataToSend.append(key, value);
       }
@@ -281,28 +285,12 @@ const UpdateProduct = ({ params }) => {
       }
     }
 
-    try {
-      const response = await apiFetch(`${BASE_URL}/Product/UpdateProductDes`, {
-        method: "POST",
-        body: formDataToSend,
-      });
-
-      if (response.ok) {
-        toast.success("Successfully Updated", {
-
-          autoClose: 3000,
-        });
-        setIsEditable(false);
-        fetchData();
-        router.push("/dashboard/products/productList");
-      } else {
-        toast.warning("Validation Error");
-        const errorMessage = await response.text();
-        console.error(`Error: ${errorMessage}`);
-      }
-    } catch (error) {
-      toast.error("Server Error");
-    }
+    return saveChange(
+      `${BASE_URL}/Product/UpdateProductDes`,
+      { body: formDataToSend },
+      "The property could not be updated.",
+      "Property updated."
+    );
   };
 
   const toggleEditMode = () => {
@@ -327,6 +315,11 @@ const UpdateProduct = ({ params }) => {
       {isLoading ? (
         <div className="flex justify-center items-center h-screen">
           <Spinner />
+        </div>
+      ) : loadError ? (
+        <div className="content-surface p-5">
+          <p role="alert">{loadError}</p>
+          <Button className="mt-3" onClick={fetchData}>Try again</Button>
         </div>
       ) : (
         <div>
@@ -365,6 +358,7 @@ const UpdateProduct = ({ params }) => {
                 className="admin-editor record-editor"
                 onSubmit={(e) => {
                   e.preventDefault();
+                  setActionError("");
                   setIsUpdateModalOpen(true);
                 }}
               >
@@ -696,6 +690,7 @@ const UpdateProduct = ({ params }) => {
                               <FileInput
                                 name="NewImgFile"
                                 id={`NewImgFile-${index}`}
+                                data-index={index}
                                 accept="image/jpeg,image/png"
                                 onChange={handleInputChange}
                               />
@@ -722,7 +717,7 @@ const UpdateProduct = ({ params }) => {
                   <Button
                     type="button"
                     color="failure"
-                    onClick={() => setIsDeleteModalOpen(true)}
+                    onClick={() => { setActionError(""); setIsDeleteModalOpen(true); }}
                   >
                     <HiOutlineXCircle />
                     &nbsp; Delete
@@ -771,6 +766,8 @@ const UpdateProduct = ({ params }) => {
         description="This property will be removed from the list."
         label="Delete property"
         action="delete"
+        busy={busy}
+        error={actionError}
         onCancel={() => setIsDeleteModalOpen(false)}
         onConfirm={handleDelete}
       />
@@ -780,8 +777,10 @@ const UpdateProduct = ({ params }) => {
         title="Save changes?"
         description="Apply these changes to the property?"
         label="Save changes"
+        busy={busy}
+        error={actionError}
         onCancel={() => setIsUpdateModalOpen(false)}
-        onConfirm={(event) => { setIsUpdateModalOpen(false); handleSubmit(event); }}
+        onConfirm={handleSubmit}
       />
 
     </div>
