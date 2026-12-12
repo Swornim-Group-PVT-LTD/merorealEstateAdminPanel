@@ -7,7 +7,7 @@ import {
   MdArrowBack, MdCheck, MdClose, MdOutlineAddPhotoAlternate, MdOutlineHomeWork,
   MdOutlineImage, MdOutlinePlace, MdOutlineSquareFoot, MdOutlineSubject,
 } from "react-icons/md";
-import apiFetch from "../../urlConfig/apiFetch";
+import apiFetch, { getApiError } from "../../urlConfig/apiFetch";
 import BASE_URL from "../../urlConfig/urlConfig";
 import styles from "./property-form.module.css";
 
@@ -137,9 +137,6 @@ export default function ProductPage() {
       document.getElementById("ProductFiles")?.focus();
       return;
     }
-    data.set("ProductName", name.trim());
-    if (cover) data.set("ThumbnailImg", cover);
-    gallery.forEach((file, index) => data.append(`ProductFiles[ImgFile][${index}]`, file));
 
     setError("");
     setPending(true);
@@ -159,7 +156,7 @@ export default function ProductPage() {
 
       const response = await apiFetch(`${BASE_URL}/Product/CreateProduct`, { method: "POST", body: data });
       if (!response.ok) {
-        setError("The property could not be saved. Check your entries and try again.");
+        setError(await getApiError(response, "The property could not be saved."));
         return;
       }
       router.push("/dashboard/products/productList");

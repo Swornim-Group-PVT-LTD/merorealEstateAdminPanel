@@ -2,7 +2,7 @@
 import { RecordStatus } from "@/app/ui-component/dashboard/record-details";
 import StatusSwitch from "@/app/ui-component/dashboard/status-switch";
 import ConfirmationDialog from "@/app/ui-component/feedback/confirmation-dialog";
-import apiFetch from "@/app/urlConfig/apiFetch";
+import apiFetch, { getApiError } from "@/app/urlConfig/apiFetch";
 import { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -99,52 +99,43 @@ const UpdateSubCategory = ({ params }) => {
     updatedFormData = formData
   ) => {
     const formDataToSend = new FormData();
-    Object.entries(updatedFormData).forEach(([key, value]) => {
-      formDataToSend.append(key, value);
-    });
+    for (const [key, value] of Object.entries(updatedFormData)) {
+      if (value != null) formDataToSend.append(key, value);
+    }
     try {
       const response = await apiFetch(url, {
         method: "POST",
         body: formDataToSend,
       });
-
-      if (response.ok) {
-        const message = await response.text();
-        toast.success(successMessage, {
-
-          autoClose: 3000,
-        });
-        setEditModeCode(false);
-        fetchData(); // Ensure fetchData is accessible
-        return message;
-      } else {
-        const errorMessage = await response.text();
-        console.error(`Error: ${errorMessage}`);
-        toast.warning("Validation Error");
-        throw new Error(errorMessage);
+      if (!response.ok) {
+        toast.error(await getApiError(response, "The subcategory could not be saved."));
+        return false;
       }
-    } catch (error) {
-      console.error("Server Error:", error);
-      toast.error("Server Error");
+      toast.success(successMessage, { autoClose: 3000 });
+      setEditModeCode(false);
+      return true;
+    } catch {
+      toast.error("Unable to reach the server. Try again.");
+      return false;
     }
   };
 
   const handleDelete = async () => {
-    const updatedFormData = { ...formData, deleted: true };
-    await handleFormSubmit(
+    const deleted = await handleFormSubmit(
       `${BASE_URL}/MenuSubCategory/UpdateSubCategory`,
       "Successfully Deleted",
-      updatedFormData
+      { id, deleted: true }
     );
-    router.push("/dashboard/category");
+    if (deleted) router.push("/dashboard/category");
   };
 
-  const handleSubmit = (event) => {
-    //event.preventDefault();
-    handleFormSubmit(
+  const handleSubmit = async (event) => {
+    event?.preventDefault();
+    const saved = await handleFormSubmit(
       `${BASE_URL}/MenuSubCategory/UpdateSubCategory`,
       "Successfully Updated"
     );
+    if (saved) fetchData();
   };
 
   const toggleEdit = () => {

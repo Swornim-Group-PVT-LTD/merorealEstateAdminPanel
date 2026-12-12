@@ -143,24 +143,14 @@ const SubCategoryList = forwardRef(({}, ref) => {
 
       const categoryDetails = await detailsResponse.json();
 
-      const formData = new FormData();
-      formData.append("id", categoryDetails.id);
-      formData.append("categoryID", categoryDetails.categoryID);
-      formData.append("categoryTitle", categoryDetails.categoryTitle);
-      formData.append("subCategoryCode", categoryDetails.subCategoryCode);
-      formData.append("subCategoryName", categoryDetails.subCategoryName);
-      formData.append("status", !categoryDetails.status);
-      formData.append("deleted", categoryDetails.deleted);
-
-      if (categoryDetails.thumbnailImagePath) {
-        formData.append("ThumbnailImgFile", categoryDetails.thumbnailImagePath);
-      }
+      const body = JSON.stringify({ id: categoryDetails.id, status: !categoryDetails.status });
 
       const updateResponse = await apiFetch(
         `${BASE_URL}/MenuSubCategory/UpdateSubCategory`,
         {
           method: "POST",
-          body: formData,
+          headers: { "Content-Type": "application/json" },
+          body,
         }
       );
 

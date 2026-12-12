@@ -3,7 +3,7 @@
 import Dialog from "@/app/ui-component/feedback/dialog";
 import { useEffect, useId, useRef, useState } from "react";
 import { MdAdd, MdCheck, MdOutlineAccountTree, MdOutlineAddPhotoAlternate, MdOutlineCategory } from "react-icons/md";
-import apiFetch from "@/app/urlConfig/apiFetch";
+import apiFetch, { getApiError } from "@/app/urlConfig/apiFetch";
 import BASE_URL from "../../urlConfig/urlConfig";
 import styles from "./create-category-dialog.module.css";
 
@@ -119,7 +119,7 @@ export default function CreateCategoryDialog({ kind, onCreated }) {
     try {
       const response = await apiFetch(`${BASE_URL}/${config.create}`, { method: "POST", body: data });
       if (!response.ok) {
-        setError(`The ${config.label} could not be saved. Check the details and try again.`);
+        setError(await getApiError(response, `The ${config.label} could not be saved.`));
         return;
       }
       setOpen(false);

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { MdAdd, MdCheck, MdClose, MdOutlineAddPhotoAlternate, MdOutlineCollections } from "react-icons/md";
-import apiFetch from "@/app/urlConfig/apiFetch";
+import apiFetch, { getApiError } from "@/app/urlConfig/apiFetch";
 import BASE_URL from "../../urlConfig/urlConfig";
 import ImageDetailsList from "./imageDetailsList/imageDetailsList";
 import styles from "./carousel.module.css";
@@ -106,13 +106,16 @@ export default function CarouselImage() {
     setFeedback(null);
     try {
       const response = await apiFetch(`${BASE_URL}/Caruosel/UploadCaruoselImage`, { method: "POST", body: data });
-      if (!response.ok) throw new Error("Upload failed");
+      if (!response.ok) {
+        setFeedback({ error: true, message: await getApiError(response, "The slides could not be uploaded.") });
+        return;
+      }
       setSlides([]);
       setFeedback({ message: slides.length === 1 ? "Slide uploaded." : `${slides.length} slides uploaded.` });
       await listRef.current?.fetchData();
       addButton.current?.focus();
     } catch {
-      setFeedback({ error: true, message: "The slides could not be uploaded. Check your files and try again." });
+      setFeedback({ error: true, message: "Unable to reach the server. Try uploading again." });
     } finally {
       setPending(false);
     }

@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { MdOutlineApartment } from "react-icons/md";
-import apiFetch from "@/app/urlConfig/apiFetch";
+import apiFetch, { getApiError } from "@/app/urlConfig/apiFetch";
 import BASE_URL from "../../../urlConfig/urlConfig";
 
 const fields = [
@@ -52,15 +52,8 @@ export default function RegisterForm() {
       const response = await apiFetch(`${BASE_URL}/Account`, { method: "POST", body: data });
       if (response.ok) {
         router.replace("/dashboard/userdetails");
-      } else if (response.status === 401) {
-        setError("Your session has expired. Sign out and sign in again.");
-      } else if (response.status === 403) {
-        setError("Only administrators can create accounts.");
-      } else if (response.status === 422) {
-        const { message } = await response.json();
-        setError(message || "Check the required account details.");
       } else {
-        setError("Account creation failed. Try again.");
+        setError(await getApiError(response, "Account creation failed. Try again."));
       }
     } catch {
       setError("Unable to reach the server. Try again.");

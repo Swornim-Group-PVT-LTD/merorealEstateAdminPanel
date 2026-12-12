@@ -146,32 +146,13 @@ const AgentLists = () => {
       }
 
       const AgentDetails = await detailsResponse.json();
-      console.log(AgentDetails);
 
-      const formData = new FormData();
-      formData.append("id", AgentDetails.id);
-      formData.append("AgentCode", AgentDetails.agentCode);
-      formData.append("AgentName", AgentDetails.agentName);
-      formData.append("Designation", AgentDetails.designation);
-      formData.append("Address", AgentDetails.address);
-      formData.append("Experience", AgentDetails.experience);
-      formData.append("Skill", AgentDetails.skill);
-      formData.append("Email", AgentDetails.email);
-      formData.append("Contact", AgentDetails.contact);
-      formData.append("Description", AgentDetails.description);
-      formData.append("FBLink", AgentDetails.fbLink);
-      formData.append("WebsiteLink", AgentDetails.websiteLink);
-      formData.append("LinkedInLink", AgentDetails.LinkedInLink);
-      formData.append("status", !AgentDetails.status);
-      formData.append("deleted", AgentDetails.deleted);
-
-      if (AgentDetails.thumbnailImagePath) {
-        formData.append("ImgFile", AgentDetails.agentImgPath);
-      }
+      const body = JSON.stringify({ id: AgentDetails.id, status: !AgentDetails.status });
 
       const updateResponse = await apiFetch(`${BASE_URL}/Agent/UpdateAgents`, {
         method: "POST",
-        body: formData,
+        headers: { "Content-Type": "application/json" },
+        body,
       });
 
       if (updateResponse.ok) {
