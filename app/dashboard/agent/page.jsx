@@ -8,7 +8,7 @@ import {
   MdArrowBack, MdCheck, MdOutlineBadge, MdOutlineContactPhone, MdOutlineLink,
   MdOutlinePerson, MdOutlinePhotoCamera, MdOutlineSubject,
 } from "react-icons/md";
-import apiFetch from "@/app/urlConfig/apiFetch";
+import apiFetch, { getApiError } from "@/app/urlConfig/apiFetch";
 import BASE_URL from "../../urlConfig/urlConfig";
 import styles from "./agent-form.module.css";
 
@@ -122,10 +122,10 @@ export default function AddAgent() {
       const data = new FormData();
       for (const [key, value] of Object.entries(fields)) data.append(key, value);
       data.append("Description", editor.current?.value ?? "");
-      data.append("ImgFile", photo);
+      if (photo) data.append("ImgFile", photo);
       const response = await apiFetch(`${BASE_URL}/Agent/CreateAgent`, { method: "POST", body: data });
       if (!response.ok) {
-        setError("The agent could not be saved. Check the details and try again.");
+        setError(await getApiError(response, "The agent could not be saved."));
         return;
       }
       router.push(agentList);
