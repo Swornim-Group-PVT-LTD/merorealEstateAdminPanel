@@ -6,7 +6,7 @@ import { HiHome } from "react-icons/hi";
 import Image from "next/image";
 import Link from "next/link";
 import { parseCookies } from "nookies";
-import SERVER_URL from "../../urlConfig/serverUrl";
+import mediaUrl from "@/app/urlConfig/mediaUrl";
 
 const UserProfile = () => {
   const [userinfo, setUserInfo] = useState({
@@ -56,7 +56,7 @@ const UserProfile = () => {
         <Card className="max-auto">
           <div className="items-start">
             <Image
-              src={userinfo.profileImagePath.startsWith("/") ? `${SERVER_URL}${userinfo.profileImagePath}` : "/noavatar.png"}
+              src={mediaUrl(userinfo.profileImagePath) ?? "/noavatar.png"}
               width={200}
               height={200}
               alt="User Profile"

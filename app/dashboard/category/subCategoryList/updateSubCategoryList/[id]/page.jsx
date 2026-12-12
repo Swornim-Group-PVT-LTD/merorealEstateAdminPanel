@@ -18,7 +18,7 @@ import { MdCancel } from "react-icons/md";
 import { toast } from "react-toastify";
 import BASE_URL from "../../../../../urlConfig/urlConfig";
 import Image from "next/image";
-import SERVER_URL from "../../../../../urlConfig/serverUrl";
+import mediaUrl from "@/app/urlConfig/mediaUrl";
 import Link from "next/link";
 
 const UpdateSubCategory = ({ params }) => {
@@ -179,7 +179,7 @@ const UpdateSubCategory = ({ params }) => {
               <div className="mr-5  ml-4 mt-5">
                 {formData.imagePath && (
                   <Image
-                    src={`${SERVER_URL}${formData.imagePath}`}
+                    src={mediaUrl(formData.imagePath) ?? "/noavatar.png"}
                     alt={formData.imagePath}
                     width={200}
                     height={200}
@@ -266,7 +266,7 @@ const UpdateSubCategory = ({ params }) => {
             <div className="mr-5  ml-4 mt-5">
               {formData.imagePath && (
                 <Image
-                  src={`${SERVER_URL}${formData.imagePath}`}
+                  src={mediaUrl(formData.imagePath) ?? "/noavatar.png"}
                   alt={formData.imagePath}
                   width={300}
                   height={300}
