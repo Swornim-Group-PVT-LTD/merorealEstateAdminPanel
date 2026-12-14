@@ -6,12 +6,13 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  MdArrowBack, MdCheck, MdClose, MdOutlineAddPhotoAlternate, MdOutlineHomeWork,
+  MdArrowBack, MdCheck, MdOutlineAddPhotoAlternate, MdOutlineHomeWork,
   MdOutlineImage, MdOutlinePlace, MdOutlineSquareFoot, MdOutlineSubject,
 } from "react-icons/md";
 import apiFetch, { getApiError } from "../../urlConfig/apiFetch";
 import BASE_URL from "../../urlConfig/urlConfig";
 import styles from "./property-form.module.css";
+import { PhotoPreview } from "./photo-preview";
 
 const initialFields = {
   ProductCode: "",
@@ -52,28 +53,6 @@ function FormSection({ id, title, icon: Icon, children }) {
       </div>
       {children}
     </section>
-  );
-}
-
-function PhotoPreview({ file, onRemove }) {
-  const [source, setSource] = useState("");
-
-  useEffect(() => {
-    const url = URL.createObjectURL(file);
-    setSource(url);
-    return () => URL.revokeObjectURL(url);
-  }, [file]);
-
-  return (
-    <figure className={styles.photo}>
-      {/* Local file previews use object URLs. */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      {source && <img src={source} alt="" />}
-      <figcaption title={file.name}>{file.name}</figcaption>
-      <button type="button" aria-label={`Remove ${file.name}`} onClick={onRemove}>
-        <MdClose aria-hidden="true" />
-      </button>
-    </figure>
   );
 }
 
