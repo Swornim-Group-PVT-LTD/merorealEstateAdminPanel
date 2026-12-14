@@ -1,4 +1,5 @@
 "use client";
+import { dateFormatter, recordTimestamp } from "@/app/ui-component/dashboard/record-date";
 import { RecordStatus } from "@/app/ui-component/dashboard/record-details";
 import DeleteRowAction from "@/app/ui-component/dashboard/table/delete-row-action";
 import apiFetch from "@/app/urlConfig/apiFetch";
@@ -15,14 +16,6 @@ import BASE_URL from "../../../urlConfig/urlConfig";
 import { SearchContext } from "../../SearchContext";
 
 const itemsPerPage = 20;
-const dateFormatter = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
-
-function listingTimestamp(value) {
-  if (!value) return NaN;
-  const timestamp = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(value) ? value : `${value.replace(" ", "T")}Z`;
-  return Date.parse(timestamp);
-}
-
 const ProductLists = () => {
   const [productData, setProductData] = useState([]);
   const [currentPage, setCurrentPage] = useState(1);
@@ -80,7 +73,7 @@ const ProductLists = () => {
   const sortedData = invalidRange ? [] : productData.filter((product) => {
     if (propertyStatus && product.propertyStatusValue !== propertyStatus) return false;
     if (createdFrom || createdThrough) {
-      const created = listingTimestamp(product.createdDate);
+      const created = recordTimestamp(product.createdDate);
       if (!Number.isFinite(created) || created < rangeStart || created >= rangeEnd) return false;
     }
 
@@ -91,8 +84,8 @@ const ProductLists = () => {
       product.id, product.propertyStatusValue].some((value) => String(value ?? "").toLowerCase().includes(query));
   }).sort((a, b) => {
     if (!sortBy) return 0;
-    const first = sortBy === "createdDate" ? listingTimestamp(a.createdDate) : a[sortBy];
-    const second = sortBy === "createdDate" ? listingTimestamp(b.createdDate) : b[sortBy];
+    const first = sortBy === "createdDate" ? recordTimestamp(a.createdDate) : a[sortBy];
+    const second = sortBy === "createdDate" ? recordTimestamp(b.createdDate) : b[sortBy];
     if (first === second) return 0;
     if (sortBy === "createdDate" && Number.isNaN(first)) return Number.isNaN(second) ? 0 : 1;
     if (sortBy === "createdDate" && Number.isNaN(second)) return -1;
@@ -268,7 +261,7 @@ const ProductLists = () => {
             <Table.Body>
               {currentItems.length > 0 ? (
                 currentItems.map((product, index) => {
-                  const created = listingTimestamp(product.createdDate);
+                  const created = recordTimestamp(product.createdDate);
                   return (
                     <Table.Row key={product.id}>
                       <Table.Cell>{getSerialNumber(index)}</Table.Cell>
