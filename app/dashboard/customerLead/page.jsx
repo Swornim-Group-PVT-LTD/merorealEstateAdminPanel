@@ -245,7 +245,7 @@ const CustomerLeads = () => {
                           <Table.Cell>{getSerialNumber(index)}</Table.Cell>
                           <Table.Cell>
                             {highlightText(
-                              leadList.firstName + " " + leadList.lastName
+                              [leadList.firstName, leadList.lastName].filter(Boolean).join(" ")
                             )}
                           </Table.Cell>
                           <Table.Cell>
