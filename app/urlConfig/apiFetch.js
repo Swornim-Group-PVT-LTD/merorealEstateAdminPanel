@@ -17,7 +17,7 @@ export default function apiFetch(url, options = {}) {
 
 export async function getApiError(response, fallback) {
   if (response.status === 401) return "Your session is missing or expired. Sign out and sign in again.";
-  if (response.status === 403) return "Your account does not have administrator permission for this action.";
+  if (response.status === 403) return "Your account does not have permission for this action.";
   if (response.status === 413) return "The upload is too large. Reduce the file sizes and try again.";
   if (response.status === 422) {
     const error = await response.json().catch(() => null);

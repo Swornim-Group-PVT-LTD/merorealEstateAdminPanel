@@ -1,3 +1,4 @@
+import { RichText } from "@/app/ui-component/dashboard/rich-text";
 import StatusSwitch from "@/app/ui-component/dashboard/status-switch";
 import Dialog from "@/app/ui-component/feedback/dialog";
 import { useEffect, useState, forwardRef, useImperativeHandle, useContext } from "react";
@@ -214,7 +215,7 @@ const ImageDetailsList = forwardRef(function ImageDetailsList({ view = "gallery"
                 </button>
                 <div className={styles.cardBody}>
                   <h3>{title}</h3>
-                  {slide.caruoselDescription && <p className={styles.description}>{slide.caruoselDescription}</p>}
+                  {slide.caruoselDescription && <RichText className={styles.description} value={slide.caruoselDescriptionHtml ?? slide.caruoselDescription} />}
                   {slide.caruoselLink && <p className={styles.destination} title={slide.caruoselLink}>{slide.caruoselLink}</p>}
                 </div>
                 <footer className={styles.cardActions}>

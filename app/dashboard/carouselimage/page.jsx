@@ -1,5 +1,7 @@
 "use client";
 
+import { RichTextEditor } from "@/app/ui-component/dashboard/rich-text";
+
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { MdAdd, MdCheck, MdClose, MdOutlineAddPhotoAlternate, MdOutlineCollections } from "react-icons/md";
@@ -58,9 +60,8 @@ function SlideEditor({ slide, index, onChange, onRemove }) {
           <label>Destination link
             <input value={slide.caruoselLink} onChange={(event) => onChange("caruoselLink", event.target.value)} inputMode="url" placeholder="/properties" required />
           </label>
-          <label>Description <span>Optional</span>
-            <textarea value={slide.caruoselDescription} onChange={(event) => onChange("caruoselDescription", event.target.value)} rows={3} />
-          </label>
+          <RichTextEditor id={`slide-description-${slide.id}`} name="caruoselDescription" label="Description (optional)"
+            value={slide.caruoselDescription} onChange={(event) => onChange(event.target.name, event.target.value)} />
         </div>
       </div>
     </fieldset>
