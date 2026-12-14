@@ -1,6 +1,7 @@
 "use client";
 import DeleteRowAction from "@/app/ui-component/dashboard/table/delete-row-action";
 import Link from "next/link";
+import { HiOutlinePencilAlt } from "react-icons/hi";
 import apiFetch from "@/app/urlConfig/apiFetch";
 import React, { useEffect, useState, useContext } from "react";
 import { Spinner
@@ -158,6 +159,10 @@ const UserDetailsPage = () => {
                       </span>
                     </Table.Cell>
                     <Table.Cell>
+                      <Link href={`/dashboard/userdetails/edit/${encodeURIComponent(user.id)}`}
+                        className="admin-table-action" aria-label={`Edit account: ${user.username}`} title="Edit account">
+                        <HiOutlinePencilAlt aria-hidden="true" />
+                      </Link>
                       <DeleteRowAction entity="user" id={user.id} name={user.username}
                         onDeleted={(id) => setUserData((records) => records.filter((item) => item.id !== id))} />
                     </Table.Cell>

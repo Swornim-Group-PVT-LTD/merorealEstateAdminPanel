@@ -17,7 +17,7 @@ const fields = [
   ["Address", "Address", "text", "street-address", true],
   ["ContactNo", "Phone number", "tel", "tel", true],
   ["Occupation", "Occupation", "text", "organization-title", true],
-  ["Post", "Post", "text", true],
+  ["Post", "Post", "text", undefined, true],
 ];
 
 export default function RegisterForm() {
