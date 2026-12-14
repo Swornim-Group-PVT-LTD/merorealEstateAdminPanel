@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import {
   MdMenu, MdOutlineApartment, MdOutlineDashboard, MdOutlineHomeWork, MdOutlineCategory,
   MdOutlinePeople, MdOutlineSupportAgent, MdOutlineDescription,
-  MdOutlineImage, MdOutlineTableChart, MdOutlineShoppingBag, MdOutlinePerson, MdOutlineAddBox,
+  MdOutlineImage, MdOutlineTableChart, MdOutlinePerson, MdOutlineAddBox,
 } from "react-icons/md";
 import Logout from "../../logout/logout";
 
@@ -28,7 +28,6 @@ const sections = [
     items: [
       ["Customer leads", "/dashboard/customerLead", MdOutlinePeople],
       ["Applications", "/dashboard/application", MdOutlineDescription],
-      ["Orders", "/dashboard/orderlist", MdOutlineShoppingBag],
       ["Agents", "/dashboard/agent/agentList", MdOutlineSupportAgent, "/dashboard/agent/updateAgent", [
         ["Add agent", "/dashboard/agent", MdOutlineAddBox],
       ]],
