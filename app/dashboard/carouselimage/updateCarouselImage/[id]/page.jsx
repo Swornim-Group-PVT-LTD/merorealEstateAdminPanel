@@ -12,7 +12,7 @@ import {
   RecordFacts, RecordHeading, RecordPhoto, RecordSection, RecordStatus,
 } from "@/app/ui-component/dashboard/record-details";
 import StatusSwitch from "@/app/ui-component/dashboard/status-switch";
-import apiFetch from "@/app/urlConfig/apiFetch";
+import apiFetch, { getApiError } from "@/app/urlConfig/apiFetch";
 import BASE_URL from "@/app/urlConfig/urlConfig";
 import SlideConfirmation from "../../slide-confirmation";
 import styles from "./slide-details.module.css";
@@ -76,7 +76,11 @@ export default function UpdateCarouselImage({ params: { id } }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(updated),
       });
-      if (!response.ok || (await response.json()).status === false) {
+      if (!response.ok) {
+        setError(await getApiError(response, deleting ? "The slide could not be deleted." : "The slide could not be saved."));
+        return;
+      }
+      if ((await response.json()).status === false) {
         throw new Error("Slide update failed");
       }
 

@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { MdArrowBack, MdCheck, MdOutlineDelete, MdOutlineEdit, MdOutlineImage, MdOutlinePhotoCamera } from "react-icons/md";
-import apiFetch from "@/app/urlConfig/apiFetch";
+import apiFetch, { getApiError } from "@/app/urlConfig/apiFetch";
 import BASE_URL from "../../../../urlConfig/urlConfig";
 import mediaUrl from "@/app/urlConfig/mediaUrl";
 import { CatalogStatus } from "../../catalog-table";
@@ -111,7 +111,10 @@ export default function UpdateCategory({ params: { id } }) {
       if (!deleting && file) data.append("ThumbnailImgFile", file);
 
       const response = await apiFetch(endpoint, { method: "POST", body: data });
-      if (!response.ok) throw new Error("Category change failed");
+      if (!response.ok) {
+        setMutationError(await getApiError(response, deleting ? "The category could not be deleted." : "The category could not be saved."));
+        return;
+      }
 
       setConfirmation(null);
       setDraft(null);

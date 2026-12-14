@@ -1,4 +1,5 @@
 "use client";
+import { getApiError } from "@/app/urlConfig/apiFetch";
 import { MdOutlineApartment, MdOutlineVisibility, MdOutlineVisibilityOff } from "react-icons/md";
 import { useState } from "react";
 import { toast } from "react-toastify";
@@ -117,9 +118,9 @@ const LoginForm = () => {
         router.replace("/dashboard");
         router.refresh();
       } else {
-        const errorMessage = await response.text();
-        console.error(`Failed to submit form data: ${errorMessage}`);
-        toast.warning("Validation Error!");
+        toast.error(response.status === 401
+          ? "The email address or password is incorrect."
+          : await getApiError(response, "Unable to sign in. Try again."));
       }
     } catch (error) {
       console.error("Error:", error);

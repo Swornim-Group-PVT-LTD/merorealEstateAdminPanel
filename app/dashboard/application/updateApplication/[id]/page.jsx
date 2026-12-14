@@ -2,7 +2,7 @@
 import { RecordStatus } from "@/app/ui-component/dashboard/record-details";
 import StatusSwitch from "@/app/ui-component/dashboard/status-switch";
 import ConfirmationDialog from "@/app/ui-component/feedback/confirmation-dialog";
-import apiFetch from "@/app/urlConfig/apiFetch";
+import apiFetch, { getApiError } from "@/app/urlConfig/apiFetch";
 
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
@@ -121,7 +121,7 @@ const UpdateApplication = ({ params }) => {
         toast.success("Successfully Deleted");
         router.push("/dashboard/application");
       } else {
-        toast.warning("Validation Error");
+        toast.error(await getApiError(response, "The changes could not be saved."));
       }
     } catch (error) {
       console.error("Error:", error);
@@ -145,7 +145,7 @@ const UpdateApplication = ({ params }) => {
         setApplicationData((current) => ({ ...current, ...formData }));
         setIsEditable(false);
       } else {
-        toast.warning("Validation Error");
+        toast.error(await getApiError(response, "The changes could not be saved."));
       }
     } catch (error) {
       console.error("Error:", error);
