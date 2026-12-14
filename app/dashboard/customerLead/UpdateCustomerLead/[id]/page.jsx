@@ -31,7 +31,7 @@ const UpdateCustomerLead = ({ params }) => {
     property: "",
     category: "",
     agent: "",
-    status: true,
+    callStatus: "pending",
     deleted: false,
     queryMessage: "",
   });
@@ -87,18 +87,19 @@ const UpdateCustomerLead = ({ params }) => {
   const handleSubmit = async () => {
     if (savingStatus) return;
     setSavingStatus(true);
+    const status = formData.callStatus === "pending";
     try {
       const response = await apiFetch(`${BASE_URL}/Lead/UpdateLead`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ id: formData.id, callStatus: formData.callStatus }),
+        body: JSON.stringify({ id: formData.id, status }),
       });
 
       if (response.ok) {
         const result = await response.json();
-        if (result.data?.callStatus !== formData.callStatus) {
+        if (result.data?.status !== status) {
           toast.error("The server could not confirm the new call status.");
           return;
         }

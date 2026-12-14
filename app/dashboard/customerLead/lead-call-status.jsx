@@ -3,11 +3,10 @@ import { HiOutlinePhone } from "react-icons/hi";
 export const callStatuses = {
   called: { label: "Called", color: "bg-emerald-100 text-emerald-900" },
   pending: { label: "Pending", color: "bg-orange-100 text-orange-900" },
-  not_called: { label: "Not called", color: "bg-red-100 text-red-900" },
 };
 
 export function getCallStatus(lead) {
-  return lead.callStatus ?? (lead.status === false ? "called" : "pending");
+  return lead.status === false ? "called" : "pending";
 }
 
 export default function LeadCallStatus({ status }) {
