@@ -24,7 +24,9 @@ import {
   HiHome,
   HiTrash,
 } from "react-icons/hi";
-import { MdCancel } from "react-icons/md";
+import { MdCancel, MdOutlineAddPhotoAlternate } from "react-icons/md";
+import { PhotoPreview } from "../../photo-preview";
+import galleryStyles from "../../property-form.module.css";
 import Image from "next/image";
 import BASE_URL from "../../../../urlConfig/urlConfig";
 import mediaUrl from "@/app/urlConfig/mediaUrl";
@@ -74,10 +76,8 @@ const UpdateProduct = ({ params }) => {
   const [categoryList, setCategoryList] = useState([]);
   const [subCategoryList, setSubCategoryList] = useState([]);
 
-  const [imageInputs, setImageInputs] = useState([0]);
-  const addImageInput = () => {
-    setImageInputs((prevState) => [...prevState, prevState.length]);
-  };
+  const nextPhotoId = useRef(0);
+  const [galleryError, setGalleryError] = useState("");
 
   const fetchData = useCallback(async () => {
     setIsLoading(true);
@@ -181,15 +181,7 @@ const UpdateProduct = ({ params }) => {
   const handleInputChange = (e) => {
     const { name, value, files } = e.target;
 
-    if (name === "NewImgFile") {
-      const index = Number(e.target.dataset.index);
-      const file = files[0];
-      setFormData((previous) => {
-        const images = [...previous.NewImgFile];
-        images[index] = file;
-        return { ...previous, NewImgFile: images };
-      });
-    } else if (name === "NewThumbnailImg") {
+    if (name === "NewThumbnailImg") {
       setFormData((prevFormData) => ({
         ...prevFormData,
         [name]: files[0],
@@ -200,6 +192,35 @@ const UpdateProduct = ({ params }) => {
         [name]: value,
       }));
     }
+  };
+
+  const addGalleryPhotos = (event) => {
+    const files = Array.from(event.currentTarget.files);
+    event.currentTarget.value = "";
+    if (!files.length) return;
+
+    if (formData.NewImgFile.length + files.length > 20) {
+      setGalleryError("You can add up to 20 gallery photos per save. Remove a selected photo or choose fewer files.");
+      return;
+    }
+
+    const oversized = files.find((file) => file.size > 10 * 1024 * 1024);
+    if (oversized) {
+      setGalleryError(`“${oversized.name}” is larger than 10 MB. Choose a smaller file and select your photos again.`);
+      return;
+    }
+
+    setGalleryError("");
+    const photos = files.map((file) => ({ file, id: nextPhotoId.current++ }));
+    setFormData((previous) => ({ ...previous, NewImgFile: [...previous.NewImgFile, ...photos] }));
+  };
+
+  const removeGalleryPhoto = (photoId) => {
+    setGalleryError("");
+    setFormData((previous) => ({
+      ...previous,
+      NewImgFile: previous.NewImgFile.filter((photo) => photo.id !== photoId),
+    }));
   };
 
   const handleToggleChange = () => {
@@ -271,7 +292,7 @@ const UpdateProduct = ({ params }) => {
     const formDataToSend = new FormData();
     Object.entries(formData).forEach(([key, value]) => {
       if (key === "NewImgFile") {
-        value.filter(Boolean).forEach((file, index) => formDataToSend.append(`NewImgFile[${index}]`, file));
+        value.forEach(({ file }, index) => formDataToSend.append(`NewImgFile[${index}]`, file));
       } else if (key !== "Images" && key !== "ImagesToDelete" && value != null) {
         formDataToSend.append(key, value);
       }
@@ -295,6 +316,7 @@ const UpdateProduct = ({ params }) => {
   };
 
   const toggleEditMode = () => {
+    setGalleryError("");
     if (isEditable) fetchData();
     setIsEditable(!isEditable);
   };
@@ -639,31 +661,26 @@ const UpdateProduct = ({ params }) => {
                         </div>
                       </div>
 
-                      <div className="sm:col-span-full">
-                        <Label
-                          htmlFor="NewImgFile-0"
-                          value="Add Product Images"
-                        />
-                        <div className="mt-2">
-                          {imageInputs.map((input, index) => (
-                            <div key={index} className="mt-2">
-                              <FileInput
-                                name="NewImgFile"
-                                id={`NewImgFile-${index}`}
-                                data-index={index}
-                                accept="image/jpeg,image/png"
-                                onChange={handleInputChange}
-                              />
+                      <div className={`sm:col-span-full ${galleryStyles.photoGroup}`}>
+                        <h3>Add gallery photos</h3>
+                        <p id="gallery-upload-help">Select multiple JPEG or PNG files, up to 20 new photos per save and 10 MB per photo.</p>
+                        <label className={galleryStyles.upload}>
+                          <input id="NewImgFile" name="NewImgFile" type="file" accept="image/jpeg,image/png" multiple
+                            aria-describedby="gallery-upload-help" onChange={addGalleryPhotos} />
+                          <MdOutlineAddPhotoAlternate aria-hidden="true" />
+                          <span>Choose gallery photos</span>
+                        </label>
+                        {galleryError && <div className="mt-2 text-sm text-red-700" role="alert">{galleryError}</div>}
+                        {formData.NewImgFile.length > 0 && (
+                          <>
+                            <p role="status">{formData.NewImgFile.length} new {formData.NewImgFile.length === 1 ? "photo" : "photos"} selected</p>
+                            <div className={galleryStyles.gallery}>
+                              {formData.NewImgFile.map(({ file, id }) => (
+                                <PhotoPreview key={id} file={file} onRemove={() => removeGalleryPhoto(id)} />
+                              ))}
                             </div>
-                          ))}
-                          <Button
-                            onClick={addImageInput}
-                            type="button"
-                            className="mt-2"
-                          >
-                            Add Image
-                          </Button>
-                        </div>
+                          </>
+                        )}
                       </div>
                     </div>
                   </RecordSection>
