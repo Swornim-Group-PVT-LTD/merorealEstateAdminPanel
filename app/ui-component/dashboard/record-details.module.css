@@ -16,6 +16,7 @@
 .facts dt { margin: 0 0 4px; color: #516c63; font-size: .76rem; font-weight: 650; }
 .facts dd { margin: 0; color: #193932; font-size: .91rem; font-weight: 550; overflow-wrap: anywhere; }
 .status { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 20px; background: #edf0ef; color: #435c53; font-size: .75rem; font-weight: 720; }
+.status[data-compact] { font-size: .6875rem; padding: 2px 6px; white-space: nowrap; }
 .status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 .status[data-active="true"] { background: #dff3e7; color: #125c46; }
 

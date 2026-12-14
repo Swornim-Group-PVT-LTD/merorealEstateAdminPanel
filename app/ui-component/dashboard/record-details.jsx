@@ -38,9 +38,9 @@ export function RecordFacts({ items }) {
   );
 }
 
-export function RecordStatus({ active, onLabel = "Active", offLabel = "Inactive", followUp = false }) {
+export function RecordStatus({ active, onLabel = "Active", offLabel = "Inactive", followUp = false, compact = false }) {
   const checked = active === true;
-  return <span className={styles.status} data-active={checked} data-follow-up={followUp || undefined}>
+  return <span className={styles.status} data-active={checked} data-follow-up={followUp || undefined} data-compact={compact || undefined}>
     {checked ? onLabel : offLabel}
   </span>;
 }

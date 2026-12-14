@@ -1,7 +1,7 @@
 "use client";
-import StatusSwitch from "@/app/ui-component/dashboard/status-switch";
+import LeadCallStatus, { callStatuses, getCallStatus } from "../../lead-call-status";
 import ConfirmationDialog from "@/app/ui-component/feedback/confirmation-dialog";
-import { RecordFacts, RecordHeading, RecordSection, RecordStatus } from "@/app/ui-component/dashboard/record-details";
+import { RecordFacts, RecordHeading, RecordSection } from "@/app/ui-component/dashboard/record-details";
 import apiFetch, { getApiError } from "@/app/urlConfig/apiFetch";
 
 import { useEffect, useState } from "react";
@@ -36,6 +36,7 @@ const UpdateCustomerLead = ({ params }) => {
     queryMessage: "",
   });
   const [isEditable, setIsEditable] = useState(false);
+  const [savingStatus, setSavingStatus] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isUpdateModalOpen, setIsUpdateModalOpen] = useState(false);
 
@@ -45,9 +46,8 @@ const UpdateCustomerLead = ({ params }) => {
         const response = await apiFetch(`${BASE_URL}/Lead/UpdateLead?id=${id}`);
         if (response.ok) {
           const data = await response.json();
-          console.log("here i am", data);
           setCustomerLeadUpdate(data);
-          setFormData(data);
+          setFormData({ ...data, callStatus: getCallStatus(data) });
         } else {
           console.error("Failed to fetch data");
         }
@@ -62,20 +62,14 @@ const UpdateCustomerLead = ({ params }) => {
     fetchData();
   }, [id]);
 
-  const handleToggleChange = () => {
-    setFormData({ ...formData, status: !formData.status });
-  };
-
   const handleDelete = async () => {
-    const updatedFormData = { ...formData, deleted: true };
-    setFormData(updatedFormData);
     try {
       const response = await apiFetch(`${BASE_URL}/Lead/UpdateLead`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(updatedFormData),
+        body: JSON.stringify({ id: formData.id, deleted: true }),
       });
 
       if (response.ok) {
@@ -91,30 +85,39 @@ const UpdateCustomerLead = ({ params }) => {
   };
 
   const handleSubmit = async () => {
+    if (savingStatus) return;
+    setSavingStatus(true);
     try {
       const response = await apiFetch(`${BASE_URL}/Lead/UpdateLead`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ id: formData.id, status: formData.status }),
+        body: JSON.stringify({ id: formData.id, callStatus: formData.callStatus }),
       });
 
       if (response.ok) {
+        const result = await response.json();
+        if (result.data?.callStatus !== formData.callStatus) {
+          toast.error("The server could not confirm the new call status.");
+          return;
+        }
         toast.success("Lead status updated.");
-        setCustomerLeadUpdate((current) => ({ ...current, status: formData.status }));
+        setCustomerLeadUpdate(result.data);
         setIsEditable(false);
       } else {
         toast.error(await getApiError(response, "The changes could not be saved."));
       }
     } catch (error) {
       console.error("Error:", error);
-      toast.error("Server Error");
+      toast.error("Unable to save the lead status. Try again.");
+    } finally {
+      setSavingStatus(false);
     }
   };
 
   const toggleEditMode = () => {
-    if (isEditable) setFormData(customerLeadUpdate);
+    if (isEditable) setFormData({ ...customerLeadUpdate, callStatus: getCallStatus(customerLeadUpdate) });
     setIsEditable(!isEditable);
   };
 
@@ -142,7 +145,7 @@ const UpdateCustomerLead = ({ params }) => {
           <div className="content-surface overflow-hidden mt-4">
             <RecordHeading title={[formData.firstName, formData.lastName].filter(Boolean).join(" ") || "Customer lead"}
               subtitle={formData.property}>
-              <Button onClick={toggleEditMode} color={isEditable ? "light" : undefined}>
+              <Button onClick={toggleEditMode} disabled={savingStatus} color={isEditable ? "light" : undefined}>
                 {isEditable ? "Cancel" : <><HiPencilAlt aria-hidden="true" />&nbsp; Edit status</>}
               </Button>
             </RecordHeading>
@@ -150,11 +153,17 @@ const UpdateCustomerLead = ({ params }) => {
             {isEditable ? (
               <form className="admin-editor record-editor" onSubmit={(event) => { event.preventDefault(); handleSubmit(); }}>
                 <RecordSection title="Follow-up status">
-                  <StatusSwitch checked={formData.status} label="Lead status" followUp onLabel="Pending" offLabel="Called" onChange={handleToggleChange} />
+                  <div className="record-field max-w-xs">
+                    <label htmlFor="lead-call-status">Lead status</label>
+                    <select id="lead-call-status" disabled={savingStatus} value={formData.callStatus}
+                      onChange={(event) => setFormData({ ...formData, callStatus: event.target.value })}>
+                      {Object.entries(callStatuses).map(([value, { label }]) => <option key={value} value={value}>{label}</option>)}
+                    </select>
+                  </div>
                 </RecordSection>
                 <div className="record-action-row">
-                  <Button type="submit"><HiSave aria-hidden="true" />&nbsp; Save status</Button>
-                  <Button type="button" color="failure" onClick={() => setIsUpdateModalOpen(true)}>
+                  <Button type="submit" disabled={savingStatus}><HiSave aria-hidden="true" />&nbsp; Save status</Button>
+                  <Button type="button" color="failure" disabled={savingStatus} onClick={() => setIsUpdateModalOpen(true)}>
                     <HiOutlineXCircle aria-hidden="true" />&nbsp; Delete lead
                   </Button>
                 </div>
@@ -170,7 +179,7 @@ const UpdateCustomerLead = ({ params }) => {
                   <RecordFacts items={[
                     ["Property", customerLeadUpdate.property], ["Category", customerLeadUpdate.category],
                     ["Agent", customerLeadUpdate.agent],
-                    ["Follow-up status", <RecordStatus key="follow-up" active={customerLeadUpdate.status} followUp onLabel="Pending" offLabel="Called" />],
+                    ["Follow-up status", <LeadCallStatus key="follow-up" status={getCallStatus(customerLeadUpdate)} />],
                     ["Message", customerLeadUpdate.queryMessgae || customerLeadUpdate.queryMessage],
                   ]} />
                 </RecordSection>
