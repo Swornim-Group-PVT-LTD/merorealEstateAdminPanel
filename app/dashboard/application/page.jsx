@@ -1,4 +1,5 @@
 "use client";
+import { dateFormatter, recordTimestamp } from "@/app/ui-component/dashboard/record-date";
 import { RecordStatus } from "@/app/ui-component/dashboard/record-details";
 import DeleteRowAction from "@/app/ui-component/dashboard/table/delete-row-action";
 import apiFetch from "@/app/urlConfig/apiFetch";
@@ -12,6 +13,13 @@ import { HiOutlinePencilAlt, HiHome } from "react-icons/hi";
 import Link from "next/link";
 import BASE_URL from "../../urlConfig/urlConfig";
 import { SearchContext } from "../SearchContext";
+
+function ApplicationDate({ value }) {
+  const timestamp = recordTimestamp(value);
+  return Number.isFinite(timestamp)
+    ? <time className="whitespace-nowrap" dateTime={new Date(timestamp).toISOString()}>{dateFormatter.format(timestamp)}</time>
+    : "—";
+}
 
 const Application = () => {
   const [isLoading, setIsLoading] = useState(true);
@@ -74,8 +82,15 @@ const Application = () => {
 
   const sortedData = [...filteredData].sort((a, b) => {
     if (!sortBy) return 0;
-    const valueA = a[sortBy] ?? "";
-    const valueB = b[sortBy] ?? "";
+    if (sortBy === "createdDate" || sortBy === "updatedDate") {
+      const first = recordTimestamp(a[sortBy]);
+      const second = recordTimestamp(b[sortBy]);
+      if (!Number.isFinite(first)) return Number.isFinite(second) ? 1 : 0;
+      if (!Number.isFinite(second)) return -1;
+      return sortOrder === "asc" ? first - second : second - first;
+    }
+    const valueA = String(a[sortBy] ?? "");
+    const valueB = String(b[sortBy] ?? "");
     return sortOrder === "asc"
       ? valueA.localeCompare(valueB)
       : valueB.localeCompare(valueA);
@@ -126,13 +141,19 @@ const Application = () => {
                 <Table.HeadCell onClick={() => handleSort("isActive")}>
                   {getSortIcon("isActive")} Status
                 </Table.HeadCell>
+                <Table.HeadCell onClick={() => handleSort("createdDate")}>
+                  {getSortIcon("createdDate")} Added
+                </Table.HeadCell>
+                <Table.HeadCell onClick={() => handleSort("updatedDate")}>
+                  {getSortIcon("updatedDate")} Modified
+                </Table.HeadCell>
                 <Table.HeadCell>Action</Table.HeadCell>
               </Table.Head>
 
               {isLoading ? (
                 <Table.Body>
                   <Table.Row>
-                    <Table.Cell colSpan={7} className="text-center">
+                    <Table.Cell colSpan={9} className="text-center">
                       <Spinner />
                     </Table.Cell>
                   </Table.Row>
@@ -154,6 +175,8 @@ const Application = () => {
                           <Table.Cell>
                             <RecordStatus active={leadList.isActive} followUp onLabel="Pending" offLabel="Called" />
                           </Table.Cell>
+                          <Table.Cell><ApplicationDate value={leadList.createdDate} /></Table.Cell>
+                          <Table.Cell><ApplicationDate value={leadList.updatedDate} /></Table.Cell>
                           <Table.Cell>
                             <div className="admin-table-actions">
                               <Link
@@ -172,7 +195,7 @@ const Application = () => {
                       ))
                   ) : (
                     <Table.Row>
-                      <Table.Cell colSpan={8} className="text-center">
+                      <Table.Cell colSpan={9} className="text-center">
                         No Items Found
                       </Table.Cell>
                     </Table.Row>
