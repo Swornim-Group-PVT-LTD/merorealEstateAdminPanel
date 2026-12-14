@@ -19,8 +19,7 @@ import { toast } from "react-toastify";
 import { HiOutlineXCircle, HiSave, HiPencilAlt, HiHome } from "react-icons/hi";
 import Link from "next/link";
 import BASE_URL from "../../../../urlConfig/urlConfig";
-import SERVER_URL from "@/app/urlConfig/serverUrl";
-import Image from "next/image";
+import ApplicationAttachment from "../../application-attachment";
 
 const UpdateApplication = ({ params }) => {
   const router = useRouter();
@@ -56,14 +55,8 @@ const UpdateApplication = ({ params }) => {
 
         if (response.ok) {
           const data = await response.json();
-          console.log("Fetched Data:", data);
 
           const record = Array.isArray(data) ? data[0] : data;
-
-          const updatedImages = (record.images || []).map((image) => ({
-            ...image,
-            filePath: image.filePath.replace(/~/g, ""),
-          }));
 
           setApplicationData(record);
           setFormData({
@@ -77,7 +70,7 @@ const UpdateApplication = ({ params }) => {
             description: record.description || "",
             status: record.status === true,
             deleted: record.deleted || false,
-            images: updatedImages,
+            images: record.images ?? [],
           });
         } else {
           console.error("Failed to fetch data");
@@ -155,15 +148,6 @@ const UpdateApplication = ({ params }) => {
 
   const toggleEditMode = () => {
     setIsEditable((prev) => !prev);
-  };
-
-  const handleDownload = (filePath, fileName) => {
-    const link = document.createElement("a");
-    link.href = `${SERVER_URL}${filePath}`; // URL for the file
-    link.download = fileName || "file"; // Fallback filename
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
   };
 
   return (
@@ -376,23 +360,7 @@ const UpdateApplication = ({ params }) => {
                         {formData.images.length > 0 ? (
                           <ul>
                             {formData.images.map((file) => (
-                              <li key={file.imageId} className="mb-2">
-                                <button
-                                  onClick={() =>
-                                    handleDownload(file.filePath, file.name)
-                                  }
-                                  className="text-blue-600 hover:underline"
-                                >
-                                  View File
-                                </button>
-                                <Image
-                                  src={`${SERVER_URL}${file.filePath}`}
-                                  alt={file.name}
-                                  width={200}
-                                  height={500}
-                                  priority
-                                />
-                              </li>
+                              <ApplicationAttachment key={file.imageId} file={file} />
                             ))}
                           </ul>
                         ) : (
