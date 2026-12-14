@@ -1,4 +1,5 @@
 "use client";
+import { dateFormatter, recordTimestamp } from "@/app/ui-component/dashboard/record-date";
 import { RecordStatus } from "@/app/ui-component/dashboard/record-details";
 import DeleteRowAction from "@/app/ui-component/dashboard/table/delete-row-action";
 import apiFetch from "@/app/urlConfig/apiFetch";
@@ -14,11 +15,21 @@ import BASE_URL from "../../urlConfig/urlConfig";
 
 import { SearchContext } from "../SearchContext";
 
+const defaultFilters = { status: "", dateField: "createdDate", from: "", through: "" };
+
+function LeadDate({ value }) {
+  const timestamp = recordTimestamp(value);
+  return Number.isFinite(timestamp)
+    ? <time className="whitespace-nowrap" dateTime={new Date(timestamp).toISOString()}>{dateFormatter.format(timestamp)}</time>
+    : "—";
+}
+
 const CustomerLeads = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [userData, setUserData] = useState([]);
   const [currentPage, setCurrentPage] = useState(1);
+  const [filters, setFilters] = useState(defaultFilters);
   const [itemsPerPage] = useState(5);
   const [sortBy, setSortBy] = useState(null);
   const [sortOrder, setSortOrder] = useState("asc");
@@ -57,34 +68,41 @@ const CustomerLeads = () => {
     }
   };
 
-  const filteredData = userData.filter((user) => {
-    const query = searchQuery.toLowerCase();
-    const isActiveSearch = "pending".includes(query)
-      ? true
-      : "called".includes(query)
-      ? false
-      : null;
+  const query = searchQuery.trim().toLowerCase();
+  useEffect(() => { setCurrentPage(1); }, [query]);
 
-    return (
-      user.property.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      user.address.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (
-        user.firstName.toLowerCase() +
-        " " +
-        user.lastName.toLowerCase()
-      ).includes(searchQuery.toLowerCase()) ||
-      user.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (isActiveSearch !== null ? user.isActive === isActiveSearch : false)
-    );
-  });
+  const hasDates = Boolean(filters.from || filters.through);
+  const rangeStart = filters.from ? Date.parse(`${filters.from}T00:00:00`) : -Infinity;
+  const endDate = filters.through ? new Date(`${filters.through}T00:00:00`) : null;
+  const rangeEnd = endDate ? endDate.setDate(endDate.getDate() + 1) : Infinity;
+  const invalidRange = rangeStart >= rangeEnd;
 
-  const sortedData = filteredData.sort((a, b) => {
-    if (sortBy) {
-      const compareValue = a[sortBy] > b[sortBy] ? 1 : -1;
-      return sortOrder === "asc" ? compareValue : -compareValue;
+  const sortedData = invalidRange ? [] : userData.filter((lead) => {
+    if (filters.status && lead.isActive !== (filters.status === "pending")) return false;
+    if (hasDates) {
+      const timestamp = recordTimestamp(lead[filters.dateField]);
+      if (!Number.isFinite(timestamp) || timestamp < rangeStart || timestamp >= rangeEnd) return false;
     }
-    return 0;
+    return [lead.property, lead.address, [lead.firstName, lead.lastName].filter(Boolean).join(" "),
+      lead.email, lead.isActive ? "Pending" : "Called"]
+      .some((value) => String(value ?? "").toLowerCase().includes(query));
+  }).sort((a, b) => {
+    if (!sortBy) return 0;
+    const sortingDates = sortBy === "createdDate" || sortBy === "updatedDate";
+    const first = sortingDates ? recordTimestamp(a[sortBy]) : a[sortBy];
+    const second = sortingDates ? recordTimestamp(b[sortBy]) : b[sortBy];
+    if (sortingDates && Number.isNaN(first)) return Number.isNaN(second) ? 0 : 1;
+    if (sortingDates && Number.isNaN(second)) return -1;
+    if (first === second) return 0;
+    const comparison = first > second ? 1 : -1;
+    return sortOrder === "asc" ? comparison : -comparison;
   });
+
+  function changeFilter(event) {
+    const { name, value } = event.target;
+    setFilters((previous) => ({ ...previous, [name]: value }));
+    setCurrentPage(1);
+  }
 
   const getSortIcon = (key) => {
     if (sortBy === key) {
@@ -113,10 +131,10 @@ const CustomerLeads = () => {
   };
 
   const highlightText = (text) => {
-    if (!searchQuery) return text;
-    const parts = text.split(new RegExp(`(${searchQuery.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})`, "gi"));
+    if (!query || text == null) return text;
+    const parts = text.split(new RegExp(`(${searchQuery.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})`, "gi"));
     return parts.map((part, index) =>
-      part.toLowerCase() === searchQuery.toLowerCase() ? (
+      part.toLowerCase() === query ? (
         <span key={index} className="bg-yellow-200">
           {part}
         </span>
@@ -138,6 +156,45 @@ const CustomerLeads = () => {
         <Breadcrumb.Item>Customer Lead</Breadcrumb.Item>
       </Breadcrumb>
       <div className="container">
+        <fieldset className="content-surface mt-4 p-4">
+          <legend className="px-2 text-sm font-semibold">Lead filters</legend>
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5 xl:items-end">
+            <div className="record-field">
+              <label htmlFor="lead-status-filter">Status</label>
+              <select id="lead-status-filter" name="status" value={filters.status} onChange={changeFilter}>
+                <option value="">All statuses</option>
+                <option value="pending">Pending</option>
+                <option value="called">Called</option>
+              </select>
+            </div>
+            <div className="record-field">
+              <label htmlFor="lead-date-field">Filter by date</label>
+              <select id="lead-date-field" name="dateField" value={filters.dateField} onChange={changeFilter}>
+                <option value="createdDate">Added date</option>
+                <option value="updatedDate">Updated date</option>
+              </select>
+            </div>
+            <div className="record-field">
+              <label htmlFor="lead-date-from">From date</label>
+              <input id="lead-date-from" name="from" type="date" value={filters.from} onChange={changeFilter}
+                aria-invalid={invalidRange} aria-describedby={invalidRange ? "lead-range-error" : "lead-date-help"} />
+            </div>
+            <div className="record-field">
+              <label htmlFor="lead-date-through">Through date</label>
+              <input id="lead-date-through" name="through" type="date" value={filters.through} onChange={changeFilter}
+                aria-invalid={invalidRange} aria-describedby={invalidRange ? "lead-range-error" : "lead-date-help"} />
+            </div>
+            <button type="button" className="w-fit rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold disabled:opacity-50"
+              disabled={!filters.status && !hasDates && filters.dateField === defaultFilters.dateField}
+              onClick={() => { setFilters(defaultFilters); setCurrentPage(1); }}>
+              Clear filters
+            </button>
+          </div>
+          <p id="lead-date-help" className="mt-2 text-xs text-slate-600">Dates and times use your browser’s time zone.</p>
+          {invalidRange && <p id="lead-range-error" role="alert" className="mt-2 text-sm text-red-700">
+            Enter an end date at or after the start date.
+          </p>}
+        </fieldset>
         <div>
           <div className="py-4">
             <div className="min-w-0">
@@ -161,13 +218,19 @@ const CustomerLeads = () => {
                   <Table.HeadCell onClick={() => handleSort("isActive")}>
                     {getSortIcon("isActive")} Status
                   </Table.HeadCell>
+                  <Table.HeadCell onClick={() => handleSort("createdDate")}>
+                    {getSortIcon("createdDate")} Added
+                  </Table.HeadCell>
+                  <Table.HeadCell onClick={() => handleSort("updatedDate")}>
+                    {getSortIcon("updatedDate")} Updated
+                  </Table.HeadCell>
                   <Table.HeadCell>Action</Table.HeadCell>
                 </Table.Head>
 
                 {isLoading ? (
                   <Table.Body>
                     <Table.Row>
-                      <Table.Cell colSpan={7}>
+                      <Table.Cell colSpan={9}>
                         <div className="flex justify-center items-center h-36">
                           <Spinner />
                         </div>
@@ -182,7 +245,7 @@ const CustomerLeads = () => {
                           <Table.Cell>{getSerialNumber(index)}</Table.Cell>
                           <Table.Cell>
                             {highlightText(
-                              leadList.firstName + " " + leadList.lastName
+                              [leadList.firstName, leadList.lastName].filter(Boolean).join(" ")
                             )}
                           </Table.Cell>
                           <Table.Cell>
@@ -197,6 +260,8 @@ const CustomerLeads = () => {
                           <Table.Cell>
                             <RecordStatus active={leadList.isActive} followUp onLabel="Pending" offLabel="Called" />
                           </Table.Cell>
+                          <Table.Cell><LeadDate value={leadList.createdDate} /></Table.Cell>
+                          <Table.Cell><LeadDate value={leadList.updatedDate} /></Table.Cell>
                           <Table.Cell>
                             <div className="admin-table-actions">
                               <Link
@@ -215,8 +280,10 @@ const CustomerLeads = () => {
                       ))
                     ) : (
                       <Table.Row>
-                        <Table.Cell colSpan={8} className="text-center">
-                          {loadError ? "Customer leads are unavailable." : "No customer leads found."}
+                        <Table.Cell colSpan={9} className="text-center">
+                          {loadError ? "Customer leads are unavailable." : invalidRange
+                            ? "Correct the date range to see customer leads."
+                            : "No customer leads match your filters."}
                         </Table.Cell>
                       </Table.Row>
                     )}
