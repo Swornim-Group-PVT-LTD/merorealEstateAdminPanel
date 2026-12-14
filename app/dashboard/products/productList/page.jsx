@@ -71,8 +71,8 @@ const ProductLists = () => {
   const query = searchQuery.trim().toLowerCase();
   useEffect(() => { setCurrentPage(1); }, [query]);
 
-  const statusOptions = Array.from(new Set(productData.map((product) => product.propertyStatusValue)
-    .filter(Boolean))).sort((a, b) => a.localeCompare(b));
+  const statusOptions = [...new Set([propertyStatus, ...productData.map((product) => product.propertyStatusValue)]
+    .filter(Boolean))].sort((a, b) => a.localeCompare(b));
   const rangeStart = createdFrom ? Date.parse(createdFrom) : -Infinity;
   const rangeEnd = createdThrough ? Date.parse(createdThrough) + 60_000 : Infinity;
   const invalidRange = Number.isNaN(rangeStart) || Number.isNaN(rangeEnd) || rangeStart >= rangeEnd;
