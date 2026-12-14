@@ -16,6 +16,13 @@ import BASE_URL from "../../../urlConfig/urlConfig";
 import { SearchContext } from "../../SearchContext";
 
 const itemsPerPage = 20;
+function ListingDate({ value }) {
+  const timestamp = recordTimestamp(value);
+  return Number.isFinite(timestamp)
+    ? <time dateTime={new Date(timestamp).toISOString()}>{dateFormatter.format(timestamp)}</time>
+    : "—";
+}
+
 const ProductLists = () => {
   const [productData, setProductData] = useState([]);
   const [currentPage, setCurrentPage] = useState(1);
@@ -84,11 +91,12 @@ const ProductLists = () => {
       product.id, product.propertyStatusValue].some((value) => String(value ?? "").toLowerCase().includes(query));
   }).sort((a, b) => {
     if (!sortBy) return 0;
-    const first = sortBy === "createdDate" ? recordTimestamp(a.createdDate) : a[sortBy];
-    const second = sortBy === "createdDate" ? recordTimestamp(b.createdDate) : b[sortBy];
+    const sortingDates = sortBy === "createdDate" || sortBy === "updatedDate";
+    const first = sortingDates ? recordTimestamp(a[sortBy]) : a[sortBy];
+    const second = sortingDates ? recordTimestamp(b[sortBy]) : b[sortBy];
     if (first === second) return 0;
-    if (sortBy === "createdDate" && Number.isNaN(first)) return Number.isNaN(second) ? 0 : 1;
-    if (sortBy === "createdDate" && Number.isNaN(second)) return -1;
+    if (sortingDates && Number.isNaN(first)) return Number.isNaN(second) ? 0 : 1;
+    if (sortingDates && Number.isNaN(second)) return -1;
     const comparison = first > second ? 1 : -1;
     return sortOrder === "asc" ? comparison : -comparison;
   });
@@ -244,13 +252,16 @@ const ProductLists = () => {
             <Table.HeadCell onClick={() => handleSort("createdDate")}>
               {getSortIcon("createdDate")} Created
             </Table.HeadCell>
+            <Table.HeadCell onClick={() => handleSort("updatedDate")}>
+              {getSortIcon("updatedDate")} Modified
+            </Table.HeadCell>
             <Table.HeadCell>Action</Table.HeadCell>
           </Table.Head>
 
           {isLoading ? (
             <Table.Body>
               <Table.Row>
-                <Table.Cell colSpan={9}>
+                <Table.Cell colSpan={10}>
                   <div className="flex justify-center items-center h-36">
                     <Spinner />
                   </div>
@@ -260,9 +271,7 @@ const ProductLists = () => {
           ) : (
             <Table.Body>
               {currentItems.length > 0 ? (
-                currentItems.map((product, index) => {
-                  const created = recordTimestamp(product.createdDate);
-                  return (
+                currentItems.map((product, index) => (
                     <Table.Row key={product.id}>
                       <Table.Cell>{getSerialNumber(index)}</Table.Cell>
                       <Table.Cell>
@@ -290,11 +299,8 @@ const ProductLists = () => {
                       <Table.Cell>
                         <RecordStatus active={product.isActive} compact />
                       </Table.Cell>
-                      <Table.Cell>
-                        {Number.isFinite(created)
-                          ? <time dateTime={new Date(created).toISOString()}>{dateFormatter.format(created)}</time>
-                          : "—"}
-                      </Table.Cell>
+                      <Table.Cell><ListingDate value={product.createdDate} /></Table.Cell>
+                      <Table.Cell><ListingDate value={product.updatedDate} /></Table.Cell>
                       <Table.Cell>
                         <div className="admin-table-actions">
                           <Link
@@ -310,11 +316,10 @@ const ProductLists = () => {
                         </div>
                       </Table.Cell>
                     </Table.Row>
-                  );
-                })
+                ))
               ) : (
                 <Table.Row>
-                  <Table.Cell colSpan={9} className="text-center">
+                  <Table.Cell colSpan={10} className="text-center">
                     {invalidRange ? "Correct the date range to see listings." : "No listings match your filters."}
                   </Table.Cell>
                 </Table.Row>
