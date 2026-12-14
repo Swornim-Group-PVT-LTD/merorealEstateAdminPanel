@@ -1,7 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import dynamic from "next/dynamic";
+import { RichTextEditor } from "@/app/ui-component/dashboard/rich-text";
+
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -13,20 +14,6 @@ import BASE_URL from "../../urlConfig/urlConfig";
 import styles from "./agent-form.module.css";
 
 const agentList = "/dashboard/agent/agentList";
-const JoditEditor = dynamic(() => import("jodit-react"), {
-  ssr: false,
-  loading: () => <p className={styles.editorLoading} role="status">Loading biography editor…</p>,
-});
-
-const editorConfig = {
-  placeholder: "Write a short biography for the agent’s profile.",
-  buttons: ["bold", "italic", "ul", "ol", "link", "undo", "redo"],
-  toolbarAdaptive: false,
-  toolbarButtonSize: "small",
-  statusbar: false,
-  minHeight: 145,
-};
-
 const initialFields = {
   AgentCode: "",
   AgentName: "",
@@ -35,6 +22,7 @@ const initialFields = {
   Experience: "",
   Address: "",
   Skill: "",
+  Description: "",
   Email: "",
   FBLink: "",
   WebsiteLink: "",
@@ -57,7 +45,6 @@ function Section({ title, icon: Icon, children }) {
 
 export default function AddAgent() {
   const router = useRouter();
-  const editor = useRef(null);
   const fileInput = useRef(null);
   const [fields, setFields] = useState(initialFields);
   const [photo, setPhoto] = useState(null);
@@ -65,13 +52,12 @@ export default function AddAgent() {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [lookupFailed, setLookupFailed] = useState(false);
-  const attachEditor = useCallback((instance) => { editor.current = instance; }, []);
 
   useEffect(() => {
     const controller = new AbortController();
     async function loadCode() {
       try {
-        const response = await apiFetch(`${BASE_URL}/Agent/AgentsList`, { signal: controller.signal });
+        const response = await apiFetch(`${BASE_URL}/Agent/ManageAgents`, { signal: controller.signal });
         if (!response.ok) throw new Error("Unable to load agent codes");
         const agents = await response.json();
         const maxCode = agents.reduce((max, agent) => Math.max(max, parseInt(agent.agentCode, 10) || 0), 0);
@@ -121,7 +107,6 @@ export default function AddAgent() {
     try {
       const data = new FormData();
       for (const [key, value] of Object.entries(fields)) data.append(key, value);
-      data.append("Description", editor.current?.value ?? "");
       if (photo) data.append("ImgFile", photo);
       const response = await apiFetch(`${BASE_URL}/Agent/CreateAgent`, { method: "POST", body: data });
       if (!response.ok) {
@@ -173,13 +158,8 @@ export default function AddAgent() {
 
             <Section title="Biography and skills" icon={MdOutlineSubject}>
               <div className={styles.fields}>
-                <label className={styles.wide}>Skills
-                  <textarea {...bind("Skill")} rows={2} placeholder="e.g. Negotiation, property valuation" />
-                </label>
-                <div className={`${styles.wide} ${styles.editor}`}>
-                  <label htmlFor="Description">Biography</label>
-                  <JoditEditor id="Description" config={editorConfig} editorRef={attachEditor} />
-                </div>
+                <RichTextEditor className={styles.wide} label="Skills" {...bind("Skill")} placeholder="e.g. Negotiation, property valuation" />
+                <RichTextEditor className={styles.wide} label="Biography" {...bind("Description")} placeholder="Write a short biography for the agent’s profile." />
               </div>
             </Section>
           </div>

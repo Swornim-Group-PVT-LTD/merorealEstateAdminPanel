@@ -1,9 +1,10 @@
 "use client";
+import { RichTextEditor, RichText } from "@/app/ui-component/dashboard/rich-text";
 import ProfilePhotoPicker from "@/app/ui-component/dashboard/profile-photo-picker";
 import StatusSwitch from "@/app/ui-component/dashboard/status-switch";
 import ConfirmationDialog from "@/app/ui-component/feedback/confirmation-dialog";
 import { RecordFacts, RecordHeading, RecordPhoto, RecordSection, RecordStatus } from "@/app/ui-component/dashboard/record-details";
-import apiFetch from "@/app/urlConfig/apiFetch";
+import apiFetch, { getApiError } from "@/app/urlConfig/apiFetch";
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -21,150 +22,94 @@ import Link from "next/link";
 const UpdateAgent = ({ params }) => {
   const router = useRouter();
   const { id } = params;
-  const [formData, setFormData] = useState({
-    id,
-    agentCode: "",
-    agentName: "",
-    designation: "",
-    address: "",
-    experience: "",
-    skill: "",
-    email: "",
-    contact: "",
-    description: "",
-    fbLink: "",
-    websiteLink: "",
-    linkedInLink: "",
-    status: true,
-    deleted: false,
-    agentImgPath: "",
-  });
-  const [isEditable, setIsEditable] = useState(false);
+  const [record, setRecord] = useState(null);
+  const [draft, setDraft] = useState(null);
+  const [loadError, setLoadError] = useState("");
+  const [saveError, setSaveError] = useState("");
+  const [saving, setSaving] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isUpdateModalOpen, setIsUpdateModalOpen] = useState(false);
+  const formData = draft ?? record;
+  const isEditable = draft !== null;
 
-  const fetchData = useCallback(async () => {
+  const fetchData = useCallback(async (signal) => {
+    setLoadError("");
     try {
-      const response = await apiFetch(`${BASE_URL}/Agent/UpdateAgents?id=${id}`);
-      if (response.ok) {
-        const data = await response.json();
-        console.log(data);
-        setFormData({
-          ...data,
-        });
-      } else {
-        console.error("Failed to fetch data");
-      }
+      const response = await apiFetch(`${BASE_URL}/Agent/UpdateAgents?id=${encodeURIComponent(id)}`, { signal });
+      if (!response.ok) throw new Error(await getApiError(response, "Unable to load agent details."));
+      const data = await response.json();
+      if (!data?.id) throw new Error("The server did not return agent details.");
+      if (!signal?.aborted) setRecord(data);
     } catch (error) {
-      console.error("Error:", error);
+      if (!signal?.aborted) setLoadError(error.message);
     }
   }, [id]);
 
   useEffect(() => {
-    fetchData();
+    const controller = new AbortController();
+    fetchData(controller.signal);
+    return () => controller.abort();
   }, [fetchData]);
 
-  const handleInputChange = (e) => {
-    const { name, value } = e.target;
-    setFormData((previous) => ({ ...previous, [name]: value }));
+  const handleInputChange = ({ target: { name, value } }) => {
+    setDraft((previous) => ({ ...previous, [name]: value }));
   };
 
   const handleToggleChange = () => {
-    setFormData((prevState) => ({
-      ...prevState,
-      status: !prevState.status,
-    }));
+    setDraft((previous) => ({ ...previous, status: !previous.status }));
   };
 
-  const validateForm = () => {
-    const requiredFields = [
-      "agentCode",
-      "agentName",
-      "designation",
-      "address",
-      "experience",
-      "skill",
-      "email",
-      "contact",
-      "description",
-      "fbLink",
-      "websiteLink",
-      "linkedInLink",
-    ];
-
-    for (const field of requiredFields) {
-      if (!formData[field]) {
-        return false;
-      }
-    }
-    return true;
-  };
-
-  const handleDelete = async (event) => {
-    const updatedFormData = { ...formData, deleted: true };
-    setFormData(updatedFormData);
+  const handleDelete = async () => {
+    setIsModalOpen(false);
+    setSaving(true);
+    setSaveError("");
     try {
       const response = await apiFetch(`${BASE_URL}/Agent/UpdateAgents`, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(updatedFormData),
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, deleted: true }),
       });
-
-      if (response.ok) {
-        toast.success("Successfully Deleted", {
-
-          autoClose: 3000,
-        });
-        router.push("/dashboard/agent/agentList");
-      } else {
-        toast.warning("Validation Error");
-        const errorMessage = await response.text();
-        console.error(`Error: ${errorMessage}`);
-        throw new Error(errorMessage);
-      }
+      if (!response.ok) throw new Error(await getApiError(response, "The agent could not be deleted."));
+      toast.success("Agent deleted.");
+      router.push("/dashboard/agent/agentList");
     } catch (error) {
-      toast.error("Server Error");
+      setSaveError(error.message);
+    } finally {
+      setSaving(false);
     }
   };
 
-  const handleSubmit = async (updatedFormData = formData) => {
-    if (!validateForm()) {
-      toast.warning("Please fill all required fields");
-      return;
+  const handleSubmit = async () => {
+    setIsUpdateModalOpen(false);
+    setSaveError("");
+    const body = new FormData();
+    body.set("id", id);
+    for (const [name, value] of Object.entries(draft)) {
+      if (value != null && value !== record[name]) body.set(name, value);
     }
-    const formDataToSend = new FormData();
-    Object.entries(updatedFormData).forEach(([key, value]) => {
-      if (value != null) formDataToSend.append(key, value);
-    });
+    setSaving(true);
     try {
-      const response = await apiFetch(`${BASE_URL}/Agent/UpdateAgents`, {
-        method: "POST",
-        body: formDataToSend,
-      });
-
-      if (response.ok) {
-        toast.success("Successfully Uploaded", {
-
-          autoClose: 3000,
-        });
-        setIsEditable(false);
-        fetchData();
+      const response = await apiFetch(`${BASE_URL}/Agent/UpdateAgents`, { method: "POST", body });
+      if (!response.ok) throw new Error(await getApiError(response, "The agent could not be saved."));
+      const result = await response.json();
+      setDraft(null);
+      toast.success("Agent updated.");
+      if (result.data?.id) {
+        setRecord({ ...result.data, canDelete: record.canDelete });
       } else {
-        toast.warning("Validation Error");
-        const errorMessage = await response.text();
-        console.error(`Error: ${errorMessage}`);
-        throw new Error(errorMessage);
+        setRecord(null);
+        await fetchData();
       }
     } catch (error) {
-      toast.error("Server Error");
+      setSaveError(error.message);
+    } finally {
+      setSaving(false);
     }
   };
 
   const toggleEditMode = () => {
-    if (isEditable) fetchData();
-    setIsEditable(!isEditable);
+    setSaveError("");
+    setDraft(isEditable ? null : { ...record });
   };
 
   return (
@@ -184,14 +129,19 @@ const UpdateAgent = ({ params }) => {
         </Breadcrumb.Item>
         <BreadcrumbItem>Update Agent</BreadcrumbItem>
       </Breadcrumb>
-      {/* <h1 className="text-2xl pt-4 pb-4 text-slate-50 font-extrabold">
-                Update Agent Information
-            </h1> */}
+      {!formData ? (
+        <div className="content-surface mt-4 p-5">
+          {loadError ? <>
+            <p role="alert">{loadError}</p>
+            <Button className="mt-3" onClick={() => fetchData()}>Retry</Button>
+          </> : <p role="status">Loading agent details…</p>}
+        </div>
+      ) : (
       <div className="content-surface overflow-hidden mt-4 pb-4">
         <RecordHeading title={formData.agentName || "Agent details"} subtitle={formData.designation}
           media={<RecordPhoto portrait path={formData.agentImgPath} />}>
           {isEditable ? (
-            <Button onClick={toggleEditMode} color="light">
+            <Button onClick={toggleEditMode} disabled={saving} color="light">
               <MdCancel />
               &nbsp; Cancel
             </Button>
@@ -213,10 +163,13 @@ const UpdateAgent = ({ params }) => {
                   <div className="record-field-grid">
                     {fields.map(([name, label]) => (
                       <div key={name} className="record-field">
-                        <label htmlFor={name}>{label}</label>
                         {name === "skill" || name === "description"
-                          ? <textarea id={name} name={name} value={formData[name] ?? ""} onChange={handleInputChange} />
-                          : <input id={name} name={name} value={formData[name] ?? ""} onChange={handleInputChange} />}
+                          ? <RichTextEditor id={name} name={name} label={label} value={formData[name]} onChange={handleInputChange} />
+                          : <>
+                            <label htmlFor={name}>{label}</label>
+                            <input id={name} name={name} value={formData[name] ?? ""} onChange={handleInputChange}
+                              required={name === "agentCode" || name === "agentName"} />
+                          </>}
                       </div>
                     ))}
                   </div>
@@ -225,7 +178,7 @@ const UpdateAgent = ({ params }) => {
               <RecordSection title="Profile photo and availability">
                 <div className="record-field-grid">
                   <ProfilePhotoPicker file={formData.imgfile}
-                    onChange={(imgfile) => setFormData((previous) => ({ ...previous, imgfile }))} />
+                    onChange={(imgfile) => setDraft((previous) => ({ ...previous, imgfile }))} />
                   <div className="record-field">
                     <span className="record-field-label">Availability</span>
                     <StatusSwitch label="Agent availability" checked={formData.status} onChange={handleToggleChange} />
@@ -233,11 +186,12 @@ const UpdateAgent = ({ params }) => {
                 </div>
               </RecordSection>
             </div>
+            {saveError && <p className="px-6 text-red-700" role="alert">{saveError}</p>}
             <div className="record-action-row">
-              <Button type="submit"><HiSave aria-hidden="true" />&nbsp; Save changes</Button>
-              <Button type="button" color="failure" onClick={() => setIsModalOpen(true)}>
+              <Button type="submit" disabled={saving}><HiSave aria-hidden="true" />&nbsp; Save changes</Button>
+              {record.canDelete !== false && <Button type="button" color="failure" disabled={saving} onClick={() => setIsModalOpen(true)}>
                 <HiOutlineXCircle aria-hidden="true" />&nbsp; Delete agent
-              </Button>
+              </Button>}
             </div>
           </form>
         ) : (
@@ -246,7 +200,7 @@ const UpdateAgent = ({ params }) => {
               <RecordFacts items={[
                 ["Agent code", formData.agentCode], ["Designation", formData.designation],
                 ["Experience", formData.experience], ["Availability", <RecordStatus key="availability" active={formData.status} />],
-                ["Skills", formData.skill], ["Description", formData.description],
+                ["Skills", formData.skill && <RichText value={formData.skill} />], ["Description", formData.description && <RichText value={formData.description} />],
               ]} />
             </RecordSection>
             <RecordSection title="Contact and links">
@@ -258,6 +212,7 @@ const UpdateAgent = ({ params }) => {
           </div>
         )}
       </div>
+      )}
 
       <ConfirmationDialog
         open={isModalOpen}
@@ -275,7 +230,7 @@ const UpdateAgent = ({ params }) => {
         description="Apply these changes to the agent?"
         label="Save changes"
         onCancel={() => setIsUpdateModalOpen(false)}
-        onConfirm={() => { setIsUpdateModalOpen(false); handleSubmit(); }}
+        onConfirm={handleSubmit}
       />
 
     </div>

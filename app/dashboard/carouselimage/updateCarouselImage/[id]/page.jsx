@@ -1,5 +1,7 @@
 "use client";
 
+import { RichTextEditor, RichText } from "@/app/ui-component/dashboard/rich-text";
+
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button, Spinner } from "flowbite-react";
@@ -134,8 +136,7 @@ export default function UpdateCarouselImage({ params: { id } }) {
                         <input id="slide-title" name="caruoselTitle" value={draft.caruoselTitle ?? ""} onChange={updateField} />
                       </div>
                       <div className="record-field">
-                        <label htmlFor="slide-description">Description</label>
-                        <textarea id="slide-description" name="caruoselDescription" value={draft.caruoselDescription ?? ""} onChange={updateField} />
+                        <RichTextEditor id="slide-description" name="caruoselDescription" label="Description" value={draft.caruoselDescription} onChange={updateField} />
                       </div>
                       <div className="record-field">
                         <label htmlFor="slide-link">Destination link</label>
@@ -160,7 +161,7 @@ export default function UpdateCarouselImage({ params: { id } }) {
                   <div className={styles.details}>
                     <RecordFacts items={[
                       ["Title", slide.caruoselTitle],
-                      ["Description", slide.caruoselDescription],
+                      ["Description", <RichText key="description" value={slide.caruoselDescription} />],
                       ["Destination link", <SlideLink key="link" value={slide.caruoselLink} />],
                       ["Visibility", <RecordStatus key="visibility" active={slide.status} />],
                     ]} />

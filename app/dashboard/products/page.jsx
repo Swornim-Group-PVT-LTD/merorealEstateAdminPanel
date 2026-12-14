@@ -1,5 +1,7 @@
 "use client";
 
+import { RichTextEditor } from "@/app/ui-component/dashboard/rich-text";
+
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -221,8 +223,8 @@ export default function ProductPage() {
 
             <FormSection id="property-description" title="Description" icon={MdOutlineSubject}>
               <div className={styles.fields}>
-                <label className={styles.wide}>Short summary<textarea {...bind("Description")} rows={3} placeholder="Summarize the property and its main selling points." /></label>
-                <label className={styles.wide}>Full details<textarea {...bind("Details")} rows={5} placeholder="Describe the layout, amenities, and neighborhood." /></label>
+                <RichTextEditor className={styles.wide} label="Short summary" {...bind("Description")} placeholder="Summarize the property and its main selling points." />
+                <RichTextEditor className={styles.wide} label="Full details" {...bind("Details")} placeholder="Describe the layout, amenities, and neighborhood." />
               </div>
             </FormSection>
           </div>

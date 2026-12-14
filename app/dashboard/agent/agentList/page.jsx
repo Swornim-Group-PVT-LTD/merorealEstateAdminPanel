@@ -4,7 +4,7 @@ import DeleteRowAction from "@/app/ui-component/dashboard/table/delete-row-actio
 import Dialog from "@/app/ui-component/feedback/dialog";
 import ConfirmationDialog from "@/app/ui-component/feedback/confirmation-dialog";
 import { RecordFacts, RecordPhoto, RecordSection, RecordStatus } from "@/app/ui-component/dashboard/record-details";
-import apiFetch from "@/app/urlConfig/apiFetch";
+import apiFetch, { getApiError } from "@/app/urlConfig/apiFetch";
 import React, { useState, useEffect, useContext } from "react";
 import {
   Button,
@@ -27,6 +27,7 @@ const AgentLists = () => {
   const [agentListData, setAgentListData] = useState([]);
   const [openModalConfirmation, setOpenModalConfirmation] = useState(false);
 
+  const [error, setError] = useState("");
   const [agentId, setAgentId] = useState(null);
 
   const { searchQuery } = useContext(SearchContext);
@@ -36,21 +37,14 @@ const AgentLists = () => {
   }, []);
 
   const fetchData = async () => {
+    setError("");
     try {
-      const response = await apiFetch(`${BASE_URL}/Agent/AgentsList`);
-      if (response.ok) {
-        const data = await response.json();
-        console.log(data);
-        const processedData = data.map((agentList) => ({
-          ...agentList,
-          isActive: agentList.status === true,
-        }));
-        setAgentListData(processedData);
-      } else {
-        console.error("Failed to fetch data");
-      }
+      const response = await apiFetch(`${BASE_URL}/Agent/ManageAgents`);
+      if (!response.ok) throw new Error(await getApiError(response, "Unable to load agents."));
+      const data = await response.json();
+      setAgentListData(data.map((agent) => ({ ...agent, isActive: agent.status === true })));
     } catch (error) {
-      console.error("Error:", error);
+      setError(error.message);
     }
   };
 
@@ -64,14 +58,10 @@ const AgentLists = () => {
   };
 
   // Filter the userData based on the search query
-  const filteredData = agentListData.filter(
-    (user) =>
-      user.agentCode.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      user.agentName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      user.designation.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      user.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      user.contact.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      user.id.toLowerCase().includes(searchQuery.toLowerCase())
+  const query = searchQuery.toLowerCase();
+  const filteredData = agentListData.filter((agent) =>
+    [agent.agentCode, agent.agentName, agent.designation, agent.email, agent.contact, agent.id]
+      .some((value) => String(value ?? "").toLowerCase().includes(query))
   );
 
   const sortedData = filteredData.sort((a, b) => {
@@ -118,7 +108,7 @@ const AgentLists = () => {
   };
 
   const highlightText = (text) => {
-    if (!searchQuery) return text;
+    if (!text || !searchQuery) return text;
     const parts = text.split(new RegExp(`(${searchQuery.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})`, "gi"));
     return parts.map((part, index) =>
       part.toLowerCase() === searchQuery.toLowerCase() ? (
@@ -133,6 +123,7 @@ const AgentLists = () => {
 
   const handleStatusToggle = async (id, currentStatus) => {
     setAgentId(id);
+    setError("");
     setOpenModalConfirmation(true);
   };
 
@@ -142,7 +133,7 @@ const AgentLists = () => {
         `${BASE_URL}/Agent/UpdateAgents?id=${agentId}`
       );
       if (!detailsResponse.ok) {
-        throw new Error("Failed to fetch category details");
+        throw new Error(await getApiError(detailsResponse, "Unable to load agent details."));
       }
 
       const AgentDetails = await detailsResponse.json();
@@ -155,14 +146,10 @@ const AgentLists = () => {
         body,
       });
 
-      if (updateResponse.ok) {
-        await fetchData(); // Refresh the data after update
-      } else {
-        const errorMessage = await updateResponse.text();
-        console.error(`Error: ${errorMessage}`);
-      }
+      if (!updateResponse.ok) throw new Error(await getApiError(updateResponse, "Unable to change agent availability."));
+      await fetchData();
     } catch (error) {
-      console.error("Server Error:", error);
+      setError(error.message);
     } finally {
       setOpenModalConfirmation(false);
     }
@@ -182,6 +169,7 @@ const AgentLists = () => {
         </Breadcrumb.Item>
         <Breadcrumb.Item>Agent List</Breadcrumb.Item>
       </Breadcrumb>
+      {error && <p className="mt-4 text-red-700" role="alert">{error}</p>}
       <div className="mt-4">
         <Link href="/dashboard/agent">
           <Button className=" text-white shadow-sm">
@@ -274,8 +262,8 @@ const AgentLists = () => {
                       >
                         <HiOutlinePencilAlt aria-hidden="true" />
                       </Link>
-                      <DeleteRowAction entity="agent" id={agent.id} name={agent.agentName}
-                        onDeleted={(id) => setAgentListData((records) => records.filter((item) => item.id !== id))} />
+                      {agent.canDelete && <DeleteRowAction entity="agent" id={agent.id} name={agent.agentName}
+                        onDeleted={(id) => setAgentListData((records) => records.filter((item) => item.id !== id))} />}
                     </div>
                   </Table.Cell>
                 </Table.Row>

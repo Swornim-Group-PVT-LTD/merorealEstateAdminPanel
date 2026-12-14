@@ -542,3 +542,30 @@ button:enabled, select:enabled { cursor: pointer; }
 @media (max-width: 560px) { .record-editor .record-field-grid { grid-template-columns: minmax(0, 1fr); } }
 .agent-table-photo { flex: 0 0 40px; }
 .agent-table-photo > div { width: 40px; font-size: 18px; }
+
+.admin-rich-copy {
+  overflow-wrap: anywhere;
+}
+
+.admin-rich-copy ul,
+.admin-rich-copy ol,
+.jodit-wysiwyg ul,
+.jodit-wysiwyg ol {
+  margin-block: 0.5em;
+  padding-inline-start: 1.5em;
+}
+
+.admin-rich-copy ul,
+.jodit-wysiwyg ul {
+  list-style: disc;
+}
+
+.admin-rich-copy ol,
+.jodit-wysiwyg ol {
+  list-style: decimal;
+}
+
+.admin-rich-copy a,
+.jodit-wysiwyg a {
+  text-decoration: underline;
+}

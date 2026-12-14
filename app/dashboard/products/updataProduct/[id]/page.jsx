@@ -1,10 +1,12 @@
 "use client";
+
+import { RichTextEditor, RichText } from "@/app/ui-component/dashboard/rich-text";
 import StatusSwitch from "@/app/ui-component/dashboard/status-switch";
 import ConfirmationDialog from "@/app/ui-component/feedback/confirmation-dialog";
 import { RecordFacts, RecordHeading, RecordPhoto, RecordSection, RecordStatus } from "@/app/ui-component/dashboard/record-details";
 import apiFetch, { getApiError } from "@/app/urlConfig/apiFetch";
 
-import React, { useEffect, useState, useRef, forwardRef, useCallback } from "react";
+import React, { useEffect, useState, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import {
   Label,
@@ -27,7 +29,6 @@ import Image from "next/image";
 import BASE_URL from "../../../../urlConfig/urlConfig";
 import mediaUrl from "@/app/urlConfig/mediaUrl";
 import Link from "next/link";
-import dynamic from "next/dynamic";
 
 const UpdateProduct = ({ params }) => {
   const router = useRouter();
@@ -298,18 +299,6 @@ const UpdateProduct = ({ params }) => {
     setIsEditable(!isEditable);
   };
 
-  const JoditEditor = dynamic(
-    () =>
-      import("jodit-react").then((mod) => {
-        const ForwardedJoditEditor = forwardRef((props, ref) => (
-          <mod.default {...props} ref={ref} />
-        ));
-        ForwardedJoditEditor.displayName = "JoditEditor";
-        return ForwardedJoditEditor;
-      }),
-    { ssr: false }
-  );
-
   return (
     <div>
       {isLoading ? (
@@ -502,40 +491,11 @@ const UpdateProduct = ({ params }) => {
                     </div>
                   </RecordSection>
                   <RecordSection title="Description">
-                    <div className="admin-editor-grid grid grid-cols-1 gap-4 sm:grid-cols-6">
-                      <div className="sm:col-span-6">
-                        <div className="mt-2">
-                          <div className="sm:col-span-6">
-                            <div className="mt-2">
-                              <Label>Description</Label>
-                              <JoditEditor
-                                value={formData.Description}
-                                config={{
-                                  readonly: false,
-                                  placeholder: "Start typing...",
-                                }}
-                                onBlur={(newContent) =>
-                                  setFormData((prevData) => ({
-                                    ...prevData,
-                                    Description: newContent,
-                                  }))
-                                }
-                              />
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                      <div className="sm:col-span-6">
-                        <div className="mt-2">
-                          <Label>Details</Label>
-                          <TextInput
-                            name="Details"
-                            value={formData.Details}
-                            onChange={handleInputChange}
-                          />
-                        </div>
-                      </div>
-
+                    <div className="grid gap-4">
+                      <RichTextEditor id="property-summary" name="Description" label="Short summary"
+                        value={formData.Description} onChange={handleInputChange} />
+                      <RichTextEditor id="property-details" name="Details" label="Full details"
+                        value={formData.Details} onChange={handleInputChange} />
                     </div>
                   </RecordSection>
                   <RecordSection title="Features and visibility">
@@ -746,8 +706,8 @@ const UpdateProduct = ({ params }) => {
                   ]} />
                 </RecordSection>
                 {(formData.Description || formData.Details) && <RecordSection title="Description">
-                  {formData.Description && <div className="record-copy" dangerouslySetInnerHTML={{ __html: formData.Description }} />}
-                  {formData.Details && <p className="record-copy">{formData.Details}</p>}
+                  {formData.Description && <RichText className="record-copy" value={formData.Description} />}
+                  {formData.Details && <RichText className="record-copy" value={formData.Details} />}
                 </RecordSection>}
                 {currentImages.length > 0 && <RecordSection title="Gallery">
                   <div className="flex flex-wrap gap-3">
