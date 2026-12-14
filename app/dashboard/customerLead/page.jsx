@@ -1,6 +1,6 @@
 "use client";
 import { dateFormatter, recordTimestamp } from "@/app/ui-component/dashboard/record-date";
-import { RecordStatus } from "@/app/ui-component/dashboard/record-details";
+import LeadCallStatus, { callStatuses, getCallStatus } from "./lead-call-status";
 import DeleteRowAction from "@/app/ui-component/dashboard/table/delete-row-action";
 import apiFetch from "@/app/urlConfig/apiFetch";
 import React, { useState, useEffect, useContext } from "react";
@@ -30,7 +30,7 @@ const CustomerLeads = () => {
   const [userData, setUserData] = useState([]);
   const [currentPage, setCurrentPage] = useState(1);
   const [filters, setFilters] = useState(defaultFilters);
-  const [itemsPerPage] = useState(5);
+  const itemsPerPage = 20;
   const [sortBy, setSortBy] = useState(null);
   const [sortOrder, setSortOrder] = useState("asc");
   const { searchQuery } = useContext(SearchContext);
@@ -46,7 +46,7 @@ const CustomerLeads = () => {
         const data = await response.json();
         const processedData = data.map((leadList) => ({
           ...leadList,
-          isActive: leadList.status === true,
+          callStatus: getCallStatus(leadList),
         }));
         setUserData(processedData);
       } else {
@@ -78,13 +78,13 @@ const CustomerLeads = () => {
   const invalidRange = rangeStart >= rangeEnd;
 
   const sortedData = invalidRange ? [] : userData.filter((lead) => {
-    if (filters.status && lead.isActive !== (filters.status === "pending")) return false;
+    if (filters.status && lead.callStatus !== filters.status) return false;
     if (hasDates) {
       const timestamp = recordTimestamp(lead[filters.dateField]);
       if (!Number.isFinite(timestamp) || timestamp < rangeStart || timestamp >= rangeEnd) return false;
     }
     return [lead.property, lead.address, [lead.firstName, lead.lastName].filter(Boolean).join(" "),
-      lead.email, lead.isActive ? "Pending" : "Called"]
+      lead.email, callStatuses[lead.callStatus]?.label]
       .some((value) => String(value ?? "").toLowerCase().includes(query));
   }).sort((a, b) => {
     if (!sortBy) return 0;
@@ -163,8 +163,7 @@ const CustomerLeads = () => {
               <label htmlFor="lead-status-filter">Status</label>
               <select id="lead-status-filter" name="status" value={filters.status} onChange={changeFilter}>
                 <option value="">All statuses</option>
-                <option value="pending">Pending</option>
-                <option value="called">Called</option>
+                {Object.entries(callStatuses).map(([value, { label }]) => <option key={value} value={value}>{label}</option>)}
               </select>
             </div>
             <div className="record-field">
@@ -215,8 +214,8 @@ const CustomerLeads = () => {
                   <Table.HeadCell onClick={() => handleSort("property")}>
                     {getSortIcon("property")} Property
                   </Table.HeadCell>
-                  <Table.HeadCell onClick={() => handleSort("isActive")}>
-                    {getSortIcon("isActive")} Status
+                  <Table.HeadCell onClick={() => handleSort("callStatus")}>
+                    {getSortIcon("callStatus")} Status
                   </Table.HeadCell>
                   <Table.HeadCell onClick={() => handleSort("createdDate")}>
                     {getSortIcon("createdDate")} Added
@@ -258,7 +257,7 @@ const CustomerLeads = () => {
                             {highlightText(leadList.property)}
                           </Table.Cell>
                           <Table.Cell>
-                            <RecordStatus active={leadList.isActive} followUp onLabel="Pending" offLabel="Called" />
+                            <LeadCallStatus status={leadList.callStatus} />
                           </Table.Cell>
                           <Table.Cell><LeadDate value={leadList.createdDate} /></Table.Cell>
                           <Table.Cell><LeadDate value={leadList.updatedDate} /></Table.Cell>

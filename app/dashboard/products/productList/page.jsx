@@ -288,7 +288,7 @@ const ProductLists = () => {
                         </Badge>
                       </Table.Cell>
                       <Table.Cell>
-                        <RecordStatus active={product.isActive} />
+                        <RecordStatus active={product.isActive} compact />
                       </Table.Cell>
                       <Table.Cell>
                         {Number.isFinite(created)
