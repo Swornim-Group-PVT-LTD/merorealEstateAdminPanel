@@ -285,13 +285,8 @@ const ProductLists = () => {
                         {highlightText(product.price)}
                       </Table.Cell>
                       <Table.Cell>
-                        <Badge
-                          className={`${getBadgeColor(
-                            product.propertyStatusValue
-                          )}`}
-                          style={{ width: "fit-content" }}
-                        >
-                          <span className="text-white">
+                        <Badge className={`w-max ${getBadgeColor(product.propertyStatusValue)}`}>
+                          <span className="whitespace-nowrap text-[11px] leading-tight text-white">
                             {highlightText(product.propertyStatusValue)}
                           </span>
                         </Badge>
