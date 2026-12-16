@@ -53,14 +53,16 @@ const UserDetailsPage = () => {
 
   // Filter the userData based on the search query
   const filteredData = userData.filter(
-    (user) => [user.username, user.email, user.id].some((value) =>
+    (user) => [user.username, user.email, user.role, user.id].some((value) =>
       String(value ?? "").toLowerCase().includes(searchQuery.toLowerCase())
     )
   );
 
   const sortedData = filteredData.sort((a, b) => {
     if (sortBy) {
-      const compareValue = a[sortBy] > b[sortBy] ? 1 : -1;
+      const compareValue = sortBy === "role"
+        ? (a.role ?? "").localeCompare(b.role ?? "")
+        : a[sortBy] > b[sortBy] ? 1 : -1;
       return sortOrder === "asc" ? compareValue : -compareValue;
     }
     return 0;
@@ -124,6 +126,9 @@ const UserDetailsPage = () => {
             <Table.HeadCell onClick={() => handleSort("email")}>
               {getSortIcon("email")}Email
             </Table.HeadCell>
+            <Table.HeadCell onClick={() => handleSort("role")}>
+              {getSortIcon("role")}Role
+            </Table.HeadCell>
             <Table.HeadCell onClick={() => handleSort("status")}>
               {getSortIcon("status")}Status
             </Table.HeadCell>
@@ -133,7 +138,7 @@ const UserDetailsPage = () => {
           {isLoading ? (
             <Table.Body>
               <Table.Row>
-                <Table.Cell colSpan={6}>
+                <Table.Cell colSpan={7}>
                   <div className="flex justify-center items-center h-36">
                     <Spinner />
                   </div>
@@ -149,6 +154,7 @@ const UserDetailsPage = () => {
                     <Table.Cell>{highlightText(user.id)}</Table.Cell>
                     <Table.Cell>{highlightText(user.username)}</Table.Cell>
                     <Table.Cell>{highlightText(user.email)}</Table.Cell>
+                    <Table.Cell>{highlightText(user.role?.trim() || "—")}</Table.Cell>
                     <Table.Cell>
                       <span className="relative inline-block px-3 py-1 font-semibold text-green-900 leading-tight">
                         <span
@@ -170,7 +176,7 @@ const UserDetailsPage = () => {
                 ))
               ) : (
                 <Table.Row>
-                  <Table.Cell colSpan={6} className="text-center">
+                  <Table.Cell colSpan={7} className="text-center">
                     {loadError ? "User records are unavailable." : "No users found."}
                   </Table.Cell>
                 </Table.Row>
