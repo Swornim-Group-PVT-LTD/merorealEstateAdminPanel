@@ -1,5 +1,5 @@
 "use client";
-import { dateFormatter, recordTimestamp } from "@/app/ui-component/dashboard/record-date";
+import { calendarDateRange, dateFormatter, recordTimestamp } from "@/app/ui-component/dashboard/record-date";
 import { RecordStatus } from "@/app/ui-component/dashboard/record-details";
 import DeleteRowAction from "@/app/ui-component/dashboard/table/delete-row-action";
 import apiFetch from "@/app/urlConfig/apiFetch";
@@ -73,9 +73,7 @@ const ProductLists = () => {
 
   const statusOptions = [...new Set([propertyStatus, ...productData.map((product) => product.propertyStatusValue)]
     .filter(Boolean))].sort((a, b) => a.localeCompare(b));
-  const rangeStart = createdFrom ? Date.parse(createdFrom) : -Infinity;
-  const rangeEnd = createdThrough ? Date.parse(createdThrough) + 60_000 : Infinity;
-  const invalidRange = Number.isNaN(rangeStart) || Number.isNaN(rangeEnd) || rangeStart >= rangeEnd;
+  const { rangeStart, rangeEnd, invalidRange } = calendarDateRange(createdFrom, createdThrough);
 
   const sortedData = invalidRange ? [] : productData.filter((product) => {
     if (propertyStatus && product.propertyStatusValue !== propertyStatus) return false;
@@ -203,13 +201,13 @@ const ProductLists = () => {
           </div>
           <div className="record-field">
             <label htmlFor="listing-created-from">Created from</label>
-            <input id="listing-created-from" type="datetime-local" value={createdFrom}
+            <input id="listing-created-from" type="date" value={createdFrom}
               aria-describedby={invalidRange ? "listing-date-error" : "listing-date-help"} aria-invalid={invalidRange}
               onChange={(event) => changeFilter(setCreatedFrom, event.target.value)} />
           </div>
           <div className="record-field">
             <label htmlFor="listing-created-through">Created through</label>
-            <input id="listing-created-through" type="datetime-local" value={createdThrough}
+            <input id="listing-created-through" type="date" value={createdThrough}
               aria-describedby={invalidRange ? "listing-date-error" : "listing-date-help"} aria-invalid={invalidRange}
               onChange={(event) => changeFilter(setCreatedThrough, event.target.value)} />
           </div>
@@ -218,9 +216,9 @@ const ProductLists = () => {
             Clear filters
           </button>
         </div>
-        <p id="listing-date-help" className="mt-2 text-xs text-slate-600">Dates and times use your browser’s time zone.</p>
+        <p id="listing-date-help" className="mt-2 text-xs text-slate-600">Date filters use your browser’s time zone.</p>
         {invalidRange && <p id="listing-date-error" role="alert" className="mt-2 text-sm text-red-700">
-          Enter an end date and time at or after the start.
+          Enter an end date at or after the start date.
         </p>}
       </fieldset>
 
