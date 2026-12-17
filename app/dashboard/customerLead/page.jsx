@@ -1,5 +1,5 @@
 "use client";
-import { dateFormatter, recordTimestamp } from "@/app/ui-component/dashboard/record-date";
+import { calendarDateRange, dateFormatter, recordTimestamp } from "@/app/ui-component/dashboard/record-date";
 import LeadCallStatus, { callStatuses, getCallStatus } from "./lead-call-status";
 import DeleteRowAction from "@/app/ui-component/dashboard/table/delete-row-action";
 import apiFetch from "@/app/urlConfig/apiFetch";
@@ -72,10 +72,7 @@ const CustomerLeads = () => {
   useEffect(() => { setCurrentPage(1); }, [query]);
 
   const hasDates = Boolean(filters.from || filters.through);
-  const rangeStart = filters.from ? Date.parse(`${filters.from}T00:00:00`) : -Infinity;
-  const endDate = filters.through ? new Date(`${filters.through}T00:00:00`) : null;
-  const rangeEnd = endDate ? endDate.setDate(endDate.getDate() + 1) : Infinity;
-  const invalidRange = rangeStart >= rangeEnd;
+  const { rangeStart, rangeEnd, invalidRange } = calendarDateRange(filters.from, filters.through);
 
   const sortedData = invalidRange ? [] : userData.filter((lead) => {
     if (filters.status && lead.callStatus !== filters.status) return false;
@@ -189,7 +186,7 @@ const CustomerLeads = () => {
               Clear filters
             </button>
           </div>
-          <p id="lead-date-help" className="mt-2 text-xs text-slate-600">Dates and times use your browser’s time zone.</p>
+          <p id="lead-date-help" className="mt-2 text-xs text-slate-600">Date filters use your browser’s time zone.</p>
           {invalidRange && <p id="lead-range-error" role="alert" className="mt-2 text-sm text-red-700">
             Enter an end date at or after the start date.
           </p>}
